@@ -840,7 +840,10 @@ assert_contains "marker uses the head pinned in step 2" "never re-read at submit
 # Requirements coverage is a question about the whole PR.
 assert_contains "requirements validation keeps the full diff" "2b always uses the full diff" "$REVIEW_SKILL"
 # --own reads the previous head in the conflict check, before step 0 overwrites the file.
-assert_contains "review --own carries the head across overwrites" "Read its \`Round:\` and \`Head:\` first" "$REVIEW_SKILL"
+assert_contains "review --own carries the head and the round series across overwrites" "Read its \`Round:\`, \`Head:\` and \`## Rounds\` section first" "$REVIEW_SKILL"
+# The series that the end-of-round recommendation and step 2.8b read is written by respond, not by review.
+assert_contains "respond --own records the round in review-state" "under a \`## Rounds\` section at the end of \`review-state-{N}.md\`" "$RESPOND_SKILL"
+assert_contains "respond --own ends the round with a recommendation" "End the round with a recommendation" "$RESPOND_SKILL"
 assert_contains "review falls back on any review-delta failure" "Any other exit" "$REVIEW_SKILL"
 assert_contains "review tells agents about undone changes" "# undone since" "$REVIEW_SKILL"
 # Round: undercounts rounds without inline comments, so the summary line carries no number.

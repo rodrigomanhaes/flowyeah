@@ -607,7 +607,7 @@ For each decision with `Action: implement`, in the order they appear:
    - **Behavior:** the fix changes production code. Test first: write the test that reproduces the defect, run it, and see it fail before editing the production code; then make the change and see it pass. Invoke `implementation.process_skills.tdd` when configured; run that cycle inline otherwise.
    - **Test only:** the fix adds or strengthens a test and leaves production code as it is. A new test passes on its first run, which proves nothing. Break the code the test guards (a one-line mutation), run the test and see it fail, restore the code, and check with `git diff` that the mutation is gone.
    - **Text:** comment, file header, documentation, PR/MR description. No test.
-3. **Record the proof:** add a `- Proof:` line to the finding's block in `respond-decisions-{N}.md`, after `Action:`. Behavior: the test command and the failure it showed before the change. Test only: the mutation and the failure it caused. Text: `text`. A behavior or test-only finding is implemented when its block has a `Proof:` line showing a failure.
+3. **Record the proof:** add a `- Proof:` line to the finding's block in `respond-decisions-{N}.md`, after `Action:`. It starts with the kind: `- Proof: behavior: <test command and the failure it showed before the change>`, `- Proof: test-only: <the mutation and the failure it caused>`, or `- Proof: text`. A behavior or test-only finding is implemented when its block has a `Proof:` line showing a failure. Step 10 counts the round from these lines.
 4. **Commit** using `commits.writer` from config. Commit message should reference the finding (file + subject). One commit per implemented decision is the default.
 
 **Grouping:** when the decisions already queued for implementation naturally touch the same file or the same concern, you may group them into a single commit. Do not force grouping if it obscures intent. One-commit-per-finding is always acceptable.
@@ -729,18 +729,30 @@ Do **not** remove the worktree — preflight item 5 required it to exist before 
    - For each `## Finding K` block with `Action: implement` — if a matching entry exists in `own-rejections-{N}.md` (same `File:` and `Subject:`), remove it. The user has overridden their previous rejection by choosing to fix the issue this round; the rejection no longer applies. If no match exists, do nothing.
    - `Action: discuss` blocks (only present in normal mode) and `Action: praise-ack` blocks are ignored — neither represents a rejection. Same for any other action value.
    - If after all updates `own-rejections-{N}.md` contains no `## Rejection ` headings (regardless of whether the `# Previously Rejected Findings` header line is present), delete the file. A header-only file is noise.
-2. **Remove the findings file:** `rm -f .flowyeah/review-approved-{N}.md` (findings are consumed).
-3. **Remove respond state files:** `rm -f .flowyeah/respond-state-{N}.md .flowyeah/respond-decisions-{N}.md`. Do **not** touch `own-rejections-{N}.md` here — it persists across rounds.
-4. **Update the review session state:** rewrite `.flowyeah/review-state-{N}.md` (at the main checkout path) so that `Phase:` is `Responded`. Leave all other fields intact. Touch the file's mtime.
-5. **Do not touch** the worktree or any files inside it.
+2. **Record the round:** count from `respond-decisions-{N}.md` and write one line for this round under a `## Rounds` section at the end of `review-state-{N}.md`, creating the section if absent and replacing this round's line if it is already there. Lines of earlier rounds stay as they are.
 
-Display the end-of-round guidance:
+   ```
+   - Round {n} (head {short Head}): {F} findings: {I} implemented ({b} behavior, {t} test-only, {x} text), {R} rejected, {U} unproven; files: {file} ({count}), ...
+   ```
+
+   `{n}` and `{Head}` come from `review-state-{N}.md`. `{F}` counts the `## Finding` blocks, `{I}` and `{R}` the blocks with `Action: implement` and `Action: reject`. `{b}`, `{t}` and `{x}` count the `Proof:` kinds. `{U}` counts the implement blocks with no `Proof:` line, or with a `behavior` or `test-only` proof that shows no failure. `files` lists each `File:` without its line number, `(general)` included, with how many findings it got.
+3. **Remove the findings file:** `rm -f .flowyeah/review-approved-{N}.md` (findings are consumed).
+4. **Remove respond state files:** `rm -f .flowyeah/respond-state-{N}.md .flowyeah/respond-decisions-{N}.md`. Do **not** touch `own-rejections-{N}.md` here — it persists across rounds.
+5. **Update the review session state:** rewrite `.flowyeah/review-state-{N}.md` (at the main checkout path) so that `Phase:` is `Responded`. Leave all other fields and the `## Rounds` section intact. Touch the file's mtime.
+6. **Do not touch** the worktree or any files inside it.
+
+End the round with a recommendation, taken from the `## Rounds` lines by this rule:
+
+- **Another round** when `{U}` is above 0, or when an earlier round exists and this round's `{F}` is not below the previous round's.
+- **Finalize** otherwise.
 
 ```
-Round complete. Next options:
-  /flowyeah:review --own {N}       — start another review round
-  /flowyeah:review finalize {N}    — close out the review relationship (when done)
+Round {n} complete: {F} findings ({I} implemented, {R} rejected), {U} unproven.
+Recommended: {command} ({reason})
+Also possible: {other command}
 ```
+
+`{command}` is `/flowyeah:review --own {N}` for another round and `/flowyeah:review finalize {N}` to finalize. `{reason}` states the counts that decided it: `{U} fix(es) without a failing run`, `findings did not fall: {previous F} to {F}`, `findings fell: {previous F} to {F}, every fix proven`, or, in round 1, `every fix proven`. The recommendation is the user's to take: print it and stop.
 
 #### Normal mode (worktree created by this respond session)
 

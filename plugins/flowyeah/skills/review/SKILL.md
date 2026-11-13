@@ -102,7 +102,12 @@ Platform: <adapter>
 Findings: <count> total, <approved> approved
 Phase: <current_phase>
 Worktree: <relative path under .flowyeah/review-worktrees/{N}/ or "none">
+
+## Rounds
+- Round <n> (head <short sha>): <counts written by respond --own step 10>
 ```
+
+`## Rounds` exists only in `--own` mode. `respond --own` step 10 appends one line per round, and each new `--own` round carries the section into the state file it writes (see "Conflict: Re-invoking `/review`"), so it holds the PR's whole series until `finalize` deletes the file.
 
 `Session` names the conversation driving this review: read it with `echo "$CLAUDE_CODE_SESSION_ID"`. Write it when creating the file, and rewrite it whenever this skill is invoked on an existing `review-state-{N}.md`, so a review resumed in a new conversation moves with it. The hooks act only for the conversation whose session id matches: it gets the full state, approved findings, and rejection count; every other conversation in the checkout gets nothing.
 
@@ -299,7 +304,7 @@ This list is **separate** from `unresolved_findings[]`. It does not get carried 
 
 ##### 2.8b Measure Convergence Before Another `--own` Round
 
-**Before another `--own` round, measure convergence** from the previous rounds' approved files: findings per round (falling?), where they land (the deliverable or an accessory?), whether the file that attracts them is growing, and how many were born from the previous round's fixes. When an accessory concentrates the findings, report the numbers to the user and stop: cutting scope is the user's decision, not the review's.
+**Before another `--own` round, measure convergence** from the `## Rounds` section of the state file being overwritten: findings per round (falling?), where they land (its `files:`, the deliverable or an accessory?), whether the file that attracts them is growing (`git diff --stat` between the rounds' heads), and how many were born from the previous round's fixes. When an accessory concentrates the findings, report the numbers to the user and stop: cutting scope is the user's decision, not the review's.
 
 #### 2.9 Choose the Review Target
 
@@ -501,7 +506,7 @@ Before starting a new review, check both directions:
 
 For a review-state match:
 
-- `Phase: Responded` → proceed silently — the prior round is closed. Read its `Round:` and `Head:` first (absent `Round:` counts as 1; `Head:` is step 2.9's previous head), then overwrite the existing state files as if no session existed. Do not prompt.
+- `Phase: Responded` → proceed silently — the prior round is closed. Read its `Round:`, `Head:` and `## Rounds` section first (absent `Round:` counts as 1; `Head:` is step 2.9's previous head; `## Rounds` is step 2.8b's series), then overwrite the existing state files as if no session existed, and end the new `review-state-{N}.md` with the `## Rounds` section copied unchanged. Do not prompt.
 - `Phase: Fixing` or `Phase: Delegated` → present: "An --own review for PR #N is still active. Finalize it first, or continue fixing?"
 - Any other phase → present: "A review for PR #N is already active (phase: X). Finalize it first?"
 
