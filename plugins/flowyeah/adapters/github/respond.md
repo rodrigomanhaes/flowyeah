@@ -119,7 +119,6 @@ gh api graphql --paginate -f query='
 } | jq -s --arg me "$ME" '
   (map(select(.author == $me) | .created_at) | max) as $last
   | map(select(.author != $me
-      and (.kind == "comment" or .state == "COMMENTED" or .state == "CHANGES_REQUESTED")
       and (.body | gsub("\\s"; "") != "")
       and ($last == null or .created_at > $last)
       and (.seen | not)))'
@@ -130,7 +129,7 @@ gh api graphql --paginate -f query='
 What the filter keeps, and why:
 
 - **Every author but you, bots included.** A review bot often writes its findings in the review body. A bot that posts a notice on every push edits the same comment, so once you react to it, it stays acknowledged.
-- **Comments, and reviews that comment or request changes.** An approval asks for nothing.
+- **Reviews in every state.** An approval can still ask for something ("approved, but rename X before merging"), and so can one that a later push dismissed.
 - **A non-empty body.** Every reply in a thread is filed as a review with an empty body; its content lives in the thread.
 - **After your last remark outside a thread.** Your own reviews count, thread replies included, because each one is filed as a review. Everything before it you already answered.
 - **Not reacted to by you.** A reaction is how a remark outside a thread is acknowledged (see "Acknowledge a Remark").
