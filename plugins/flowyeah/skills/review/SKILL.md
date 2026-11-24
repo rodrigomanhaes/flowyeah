@@ -252,13 +252,18 @@ For each parsed previous finding, classify using the hybrid approach:
 Resolved on platform?
 ├── yes → ADDRESSED
 └── no
-    └── Finding has file:line AND line falls within a changed hunk in the diff?
-        ├── no → UNRESOLVED
-        └── yes
-            └── Semantic check: does the new code at that location address the concern?
-                ├── uncertain/no → UNRESOLVED
-                └── yes → ADDRESSED
+    └── Accepted (your 👍 on the author's last word in the thread)?
+        ├── yes → ADDRESSED
+        └── no
+            └── Finding has file:line AND line falls within a changed hunk in the diff?
+                ├── no → UNRESOLVED
+                └── yes
+                    └── Semantic check: does the new code at that location address the concern?
+                        ├── uncertain/no → UNRESOLVED
+                        └── yes → ADDRESSED
 ```
+
+**"Accepted"** — the `accepted` field of the adapter's `Fetch Own Discussions`. A reviewer who finds the author's answer satisfactory but does not want to close the author's thread for them reacts to the answer with 👍, and closing it stays with the author. An adapter without the field (GitLab) never reports a finding as accepted.
 
 **"Line changed"** — compare the finding's `file:line` against the MR/PR diff (already fetched in step 2.1). If the line falls within a changed hunk, it counts as changed.
 
@@ -617,7 +622,7 @@ No changes by the author since `<short previous head>`, the head the previous ro
 <!-- Only if previous review findings were found -->
 
 #### Resolved
-- ✅ `file:line` — [subject] ([resolution reason: resolved on platform / code changed, addresses concern])
+- ✅ `file:line` — [subject] ([resolution reason: resolved on platform / answer accepted with 👍 / code changed, addresses concern])
 
 #### Still Unresolved
 - ⟳ `file:line` — [subject] (see inline comment)

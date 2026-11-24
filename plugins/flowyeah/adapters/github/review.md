@@ -77,6 +77,7 @@ gh api graphql -f query='
   query($owner: String!, $repo: String!, $number: Int!, $cursor: String) {
     repository(owner: $owner, name: $repo) {
       pullRequest(number: $number) {
+        author { login }
         reviewThreads(first: 100, after: $cursor) {
           pageInfo {
             hasNextPage
@@ -94,17 +95,27 @@ gh api graphql -f query='
                 createdAt
               }
             }
+            lastComment: comments(last: 1) {
+              nodes {
+                author { login }
+                reactionGroups { content viewerHasReacted }
+              }
+            }
           }
         }
       }
     }
   }' -f owner="$REPO_OWNER" -f repo="$REPO_NAME" -F number=<number> | \
   jq --arg user "$CURRENT_USER" '
-  [.data.repository.pullRequest.reviewThreads.nodes[] |
+  .data.repository.pullRequest as $pr |
+  [$pr.reviewThreads.nodes[] |
    select(.comments.nodes[0].author.login == $user) |
    {
      comment_id: .comments.nodes[0].databaseId,
      resolved: .isResolved,
+     accepted: (.lastComment.nodes[0] |
+       .author.login == $pr.author.login and
+       any(.reactionGroups[]?; .content == "THUMBS_UP" and .viewerHasReacted)),
      body: .comments.nodes[0].body,
      file: .comments.nodes[0].path,
      line: .comments.nodes[0].line,
@@ -120,6 +131,7 @@ gh api graphql -f query='
 |-------|-------------|
 | `comment_id` | Comment database ID for reference |
 | `resolved` | Whether the review thread was resolved |
+| `accepted` | The PR author wrote the thread's last comment and you reacted to it with 👍: you accepted the answer and left closing the thread to them. A comment the author writes after your 👍 carries no reaction of yours, so the field turns false again |
 | `body` | Comment body (Conventional Comments format) |
 | `file` | File path (null for general comments) |
 | `line` | Line number (null for general comments) |
