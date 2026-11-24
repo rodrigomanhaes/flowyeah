@@ -4,6 +4,14 @@ Creates pull requests, polls CI, and merges via the `gh` CLI.
 
 **Connection:** See `connection.md` for authentication.
 
+## Get Current User
+
+Fetch the authenticated user's login, to compare with the `author.login` of an existing PR:
+
+```bash
+gh api user --jq .login
+```
+
 ## Create or Reuse Pull Request
 
 ### Check for Existing PR
@@ -11,10 +19,10 @@ Creates pull requests, polls CI, and merges via the `gh` CLI.
 Before creating, check if a PR already exists for this branch:
 
 ```bash
-gh pr view <source_branch> --json number,url,title,state 2>/dev/null
+gh pr view <source_branch> --json number,url,title,state,author,body 2>/dev/null
 ```
 
-- **Command succeeds and `state` is `OPEN`** → PR already exists. Reuse it — save `number` and `url`, skip creation.
+- **Command succeeds and `state` is `OPEN`** → PR already exists. Reuse it — save `number` and `url`, skip creation. `author.login`, `title` and `body` are what the build compares before rewriting the PR.
 - **Command succeeds with `MERGED` or `CLOSED`** → that PR is dead; proceed with creation. (`gh pr view <branch>` returns the most recent PR for the branch even when it is not open.)
 - **Command fails** → no PR exists, proceed with creation.
 

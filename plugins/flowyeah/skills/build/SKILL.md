@@ -474,12 +474,17 @@ When creating an issue, use the source adapter pointed to by `issues.adapter` to
 
 ```bash
 # GitHub
-gh pr view <branch> --json number,url,state 2>/dev/null
+gh pr view <branch> --json number,url,state,author,body 2>/dev/null
 
 # GitLab — use the git host adapter's equivalent
 ```
 
-- **PR exists and is open** — skip PR creation. Use the existing PR's number and URL for CI wait, code review, and merge decision. If `Create PR/MR (7)` is already checked in `progress.md` (this session created it and is re-entering from 7b), rewrite the title and body against the current diff with the rules below and apply them through the adapter's "Update PR/MR" operation: the fix commits changed the diff, and with `squash` the description becomes the merge commit. A PR/MR this session did not create (e.g. `--on-branch` attached to it) keeps its title and body.
+- **PR exists and is open** — skip PR creation. Use the existing PR's number and URL for CI wait, code review, and merge decision. Then decide its title and body by its author, compared through the adapter's "Get Current User" and the author field of "Check for Existing PR". This holds however the pipeline reached step 7 (re-entry from 7b, `--on-branch`, crash recovery): the `Create PR/MR (7)` checkbox in `progress.md` can lag behind a PR/MR an earlier session did open, and the diff may have changed since its body was written (fix commits, a rebase). With `squash` the description becomes the merge commit.
+  - **The author is the current user** → write a new title and body against the current diff with the rules below. If they are identical to the current ones, there is nothing to update. Otherwise:
+    - **This run created the PR/MR, or rewrote it earlier in this run** (re-entry from 7b) → apply them through the adapter's "Update PR/MR" operation. "This run" is what this conversation did, not what the session files say.
+    - **The PR/MR comes from an earlier run** → it may carry text the user wrote by hand after that run (review context, decisions). Show the old and new title and `diff -u` of the current body against the new one, and apply through "Update PR/MR" only when the user agrees. If not, keep both and continue.
+  - **A PR/MR opened by someone else keeps its title and body**: the text is theirs.
+  - **The author or the current user cannot be read** (the adapter call fails) → report it and keep the title and body: without the author there is no telling whose text it is.
 - **PR exists but is closed/merged** — STOP and report to user.
 - **No PR exists** — create one normally.
 

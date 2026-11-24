@@ -255,6 +255,17 @@ assert_dir_in_list "README example has pull_requests.writer" "pull_requests.writ
 assert_contains "setup.md asks for a PR/MR writer" "Use a PR/MR writer agent?" "$SETUP"
 assert_contains "build delegates title and body to pull_requests.writer" "pull_requests.writer" "$BUILD_SKILL"
 assert_contains "build rewrites title and body when the PR/MR already exists" "Update PR/MR" "$BUILD_SKILL"
+# Whether to rewrite goes by the PR/MR author: the progress.md checkbox can
+# lag behind a PR/MR an earlier session did open, and text someone else
+# wrote is theirs. A PR/MR from an earlier run may carry hand-written text,
+# so the new body is shown against the current one before it is applied.
+assert_not_contains "build does not decide the rewrite by the progress checkbox" "this session created it" "$BUILD_SKILL"
+assert_contains "build rewrites when the author is the current user" "author is the current user" "$BUILD_SKILL"
+assert_contains "build keeps a PR/MR someone else opened" "opened by someone else keeps its title and body" "$BUILD_SKILL"
+assert_contains "build confirms before rewriting a PR/MR from an earlier run" "diff -u" "$BUILD_SKILL"
+assert_contains "build rewrites without asking on re-entry in the same run" "earlier in this run" "$BUILD_SKILL"
+assert_contains "build skips the update when nothing changed" "identical to the current ones" "$BUILD_SKILL"
+assert_contains "build keeps title and body when the author cannot be read" "cannot be read" "$BUILD_SKILL"
 
 # ── Section: hooks.pr.before_merge ───────────────────────
 # The one project hook that runs before an irreversible act, so the only one
@@ -775,6 +786,11 @@ assert_not_contains "connection.md does not pass --arg to gh --jq" "--jq --arg" 
 assert_not_contains "hosting.md does not pass bodies inline" '--body "' "$GH_ADAPTER/hosting.md"
 assert_not_contains "source.md does not pass bodies inline" '--body "' "$GH_ADAPTER/source.md"
 assert_contains "hosting.md existing-PR check reads state" "number,url,title,state" "$GH_ADAPTER/hosting.md"
+# Build step 7 rewrites an open PR's title and body only when its author is
+# the current user, and shows the current body against the new one first.
+assert_contains "hosting.md documents the current user" "## Get Current User" "$GH_ADAPTER/hosting.md"
+assert_contains "hosting.md current user reads the login" "gh api user --jq .login" "$GH_ADAPTER/hosting.md"
+assert_contains "hosting.md existing-PR check reads author and body" "number,url,title,state,author,body" "$GH_ADAPTER/hosting.md"
 assert_contains "respond.md paginates the reviews endpoint" "--paginate" "$GH_ADAPTER/respond.md"
 
 # ResolveReviewThreadPayload exposes `thread`, not `reviewThread`; GraphQL
@@ -804,6 +820,16 @@ assert_contains "review.md declares reviewer state via bulk_publish" 'reviewer_s
 assert_contains "review.md checks pending drafts before bulk_publish" 'merge_requests/<iid>/draft_notes"' "$GL_ADAPTER/review.md"
 assert_contains "review.md verifies reviewer state after submit" 'merge_requests/<iid>/reviewers"' "$GL_ADAPTER/review.md"
 assert_not_contains "review.md does not deny GitLab has a request-changes state" 'GitLab does not have a "Request Changes" state' "$GL_ADAPTER/review.md"
+# Build step 7 compares the MR author with the current user and rewrites the
+# description through Update MR; an update that sends only the title leaves
+# the description describing an earlier diff.
+GL_UPDATE_MR="$(mktemp)"
+section_of "## Update MR (optional)" "$GL_ADAPTER/hosting.md" > "$GL_UPDATE_MR"
+assert_contains "hosting.md existing-MR check reads author and description" "author_id: .author.id" "$GL_ADAPTER/hosting.md"
+# jq builds an object of nulls from `null | {iid}`, so without the guard an
+# empty MR list never reads as "no MR exists".
+assert_contains "hosting.md existing-MR check yields null for no MR" "if . == null then null else" "$GL_ADAPTER/hosting.md"
+assert_contains "hosting.md update sends the description" '--form-string "description=$DESC"' "$GL_UPDATE_MR"
 
 # ── Section: Incremental re-review ───────────────────────
 # From round 2 on, review reads the head the previous round covered from a

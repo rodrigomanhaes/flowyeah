@@ -6,7 +6,7 @@ Creates merge requests, polls CI, and merges via the GitLab API.
 
 ## Get Current User
 
-Fetch the authenticated user's ID (needed for assignee):
+Fetch the authenticated user's ID (needed for assignee, and to compare with the `author_id` of an existing MR):
 
 ```bash
 TOKEN=$(grep "^<token_env>=" <token_source> | cut -d= -f2- | tr -d '"') && \
@@ -24,10 +24,10 @@ Before creating, check if an MR already exists for this branch:
 ```bash
 curl -s -H "Authorization: Bearer $TOKEN" \
   "<url>/api/v4/projects/<project_id>/merge_requests?source_branch=<source_branch>&state=opened" | \
-  jq '.[0] | {iid, web_url, title}'
+  jq '.[0] | if . == null then null else {iid, web_url, title, description, author_id: .author.id} end'
 ```
 
-- **Result is not null** → MR already exists. Reuse it — save `iid` and `web_url`, skip creation.
+- **Result is not null** → MR already exists. Reuse it — save `iid` and `web_url`, skip creation. `author_id`, `title` and `description` are what the build compares before rewriting the MR.
 - **Result is null** → no MR exists, proceed with creation.
 
 ### Create MR
@@ -142,10 +142,16 @@ If merge fails (e.g., conflicts), report the error and ask the user. A `405` com
 If you need to update the MR after pushing fixes:
 
 ```bash
+TMPDIR_FY="${TMPDIR_FY:-$(mktemp -d)}"
+# write the new body to "$TMPDIR_FY/mr-body.md" first (only when changing it)
+DESC=$(cat "$TMPDIR_FY/mr-body.md")
 curl -s --request PUT -H "Authorization: Bearer $TOKEN" \
   --form-string "title=<new_title>" \
+  --form-string "description=$DESC" \
   "<url>/api/v4/projects/<project_id>/merge_requests/<iid>"
 ```
+
+Drop the `description` line when only the title changes.
 
 ## Issue Linking
 
