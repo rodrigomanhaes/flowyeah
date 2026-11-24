@@ -141,17 +141,25 @@ If merge fails (e.g., conflicts), report the error and ask the user. A `405` com
 
 If you need to update the MR after pushing fixes:
 
+Title only:
+
+```bash
+curl -s --request PUT -H "Authorization: Bearer $TOKEN" \
+  --form-string "title=<new_title>" \
+  "<url>/api/v4/projects/<project_id>/merge_requests/<iid>"
+```
+
+Title and description, in the same Bash call that writes the body file. The guard stops the PUT when the file is missing or empty, which would otherwise erase the description:
+
 ```bash
 TMPDIR_FY="${TMPDIR_FY:-$(mktemp -d)}"
-# write the new body to "$TMPDIR_FY/mr-body.md" first (only when changing it)
-DESC=$(cat "$TMPDIR_FY/mr-body.md")
+# write the new body to "$TMPDIR_FY/mr-body.md" first
+DESC=$(cat "$TMPDIR_FY/mr-body.md") && [ -n "$DESC" ] && \
 curl -s --request PUT -H "Authorization: Bearer $TOKEN" \
   --form-string "title=<new_title>" \
   --form-string "description=$DESC" \
   "<url>/api/v4/projects/<project_id>/merge_requests/<iid>"
 ```
-
-Drop the `description` line when only the title changes.
 
 ## Issue Linking
 

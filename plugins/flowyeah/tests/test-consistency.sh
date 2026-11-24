@@ -266,6 +266,12 @@ assert_contains "build confirms before rewriting a PR/MR from an earlier run" "d
 assert_contains "build rewrites without asking on re-entry in the same run" "earlier in this run" "$BUILD_SKILL"
 assert_contains "build skips the update when nothing changed" "identical to the current ones" "$BUILD_SKILL"
 assert_contains "build keeps title and body when the author cannot be read" "cannot be read" "$BUILD_SKILL"
+# The confirmation stops a pipeline that otherwise runs 7a-7c without
+# stopping, so it must end the turn; asked again on every 7b fix iteration,
+# a refusal would turn into a nag.
+assert_contains "build asks the rewrite as a Two-Turn Stop" "Two-Turn Stop for the title and body" "$BUILD_SKILL"
+assert_contains "build keeps a refusal for the rest of the run" "A refusal holds for the rest of this run" "$BUILD_SKILL"
+assert_contains "build existing-PR check reads the current title" "number,url,title,state,author,body" "$BUILD_SKILL"
 
 # ── Section: hooks.pr.before_merge ───────────────────────
 # The one project hook that runs before an irreversible act, so the only one
@@ -830,6 +836,8 @@ assert_contains "hosting.md existing-MR check reads author and description" "aut
 # empty MR list never reads as "no MR exists".
 assert_contains "hosting.md existing-MR check yields null for no MR" "if . == null then null else" "$GL_ADAPTER/hosting.md"
 assert_contains "hosting.md update sends the description" '--form-string "description=$DESC"' "$GL_UPDATE_MR"
+# A missing body file leaves DESC empty, and the PUT would erase the description.
+assert_contains "hosting.md update refuses an empty description" '[ -n "$DESC" ] &&' "$GL_UPDATE_MR"
 
 # ── Section: Incremental re-review ───────────────────────
 # From round 2 on, review reads the head the previous round covered from a
