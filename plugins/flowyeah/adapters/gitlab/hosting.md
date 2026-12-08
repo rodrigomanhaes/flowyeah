@@ -24,10 +24,10 @@ Before creating, check if an MR already exists for this branch:
 ```bash
 curl -s -H "Authorization: Bearer $TOKEN" \
   "<url>/api/v4/projects/<project_id>/merge_requests?source_branch=<source_branch>&state=opened" | \
-  jq '.[0] | if . == null then null else {iid, web_url, title, description, author_id: .author.id} end'
+  jq '.[0] | if . == null then null else {iid, web_url, title, description, draft, author_id: .author.id} end'
 ```
 
-- **Result is not null** → MR already exists. Reuse it — save `iid` and `web_url`, skip creation. `author_id`, `title` and `description` are what the build compares before rewriting the MR.
+- **Result is not null** → MR already exists. Reuse it — save `iid` and `web_url`, skip creation. `author_id`, `title` and `description` are what the build compares before rewriting the MR; `draft` is what the merge decision reads. On a draft, strip the `Draft: ` prefix from `title` before comparing: the prefix is the draft state, not part of the title the build writes (see Create MR).
 - **Result is null** → no MR exists, proceed with creation.
 
 ### Create MR
@@ -56,6 +56,14 @@ curl -s --request POST -H "Authorization: Bearer $TOKEN" \
 - `pipeline.id` — pipeline ID (if CI triggered immediately)
 
 Save `iid` and `web_url` for later steps.
+
+**Draft.** The create endpoint has no draft attribute: GitLab marks an MR as a draft when its title starts with `Draft:` (also `[Draft]` or `(Draft)`). When draft is true, send the title with the prefix:
+
+```bash
+  --form-string "title=Draft: <title>" \
+```
+
+The response's `draft` field confirms it.
 
 ## Query MR State
 
@@ -140,6 +148,8 @@ If merge fails (e.g., conflicts), report the error and ask the user. A `405` com
 ## Update MR (optional)
 
 If you need to update the MR after pushing fixes:
+
+While the MR is a draft (`draft` in the existing-MR check), keep the `Draft: ` prefix on the new title: the title is where GitLab keeps the draft state, and a title sent without it marks the MR ready.
 
 Title only:
 

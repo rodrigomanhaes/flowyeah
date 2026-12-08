@@ -19,10 +19,10 @@ gh api user --jq .login
 Before creating, check if a PR already exists for this branch:
 
 ```bash
-gh pr view <source_branch> --json number,url,title,state,author,body 2>/dev/null
+gh pr view <source_branch> --json number,url,title,state,author,body,isDraft 2>/dev/null
 ```
 
-- **Command succeeds and `state` is `OPEN`** → PR already exists. Reuse it — save `number` and `url`, skip creation. `author.login`, `title` and `body` are what the build compares before rewriting the PR.
+- **Command succeeds and `state` is `OPEN`** → PR already exists. Reuse it — save `number` and `url`, skip creation. `author.login`, `title` and `body` are what the build compares before rewriting the PR; `isDraft` is what the merge decision reads.
 - **Command succeeds with `MERGED` or `CLOSED`** → that PR is dead; proceed with creation. (`gh pr view <branch>` returns the most recent PR for the branch even when it is not open.)
 - **Command fails** → no PR exists, proceed with creation.
 
@@ -38,8 +38,11 @@ gh pr create \
   --body-file "$TMPDIR_FY/pr-body.md" \
   --base "<target_branch>" \
   --head "<source_branch>" \
-  --assignee "@me"
+  --assignee "@me" \
+  --draft   # only when draft is true
 ```
+
+`gh pr edit` does not change the draft state, so rewriting the title or body later leaves a draft a draft. Marking it ready is `gh pr ready <number>`, which is not the build's to run.
 
 **Capture the PR URL** from `gh pr create` output for later reference.
 

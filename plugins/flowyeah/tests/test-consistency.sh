@@ -920,7 +920,21 @@ assert_contains "build checks off 6b when approval is never" 'N/A — implementa
 assert_contains "setup offers never" '**`never`**' "$SETUP"
 assert_contains "README documents never" "always | auto | never" "$README"
 
-rm -f "$APPROVAL_STEP" "$CREATE_PR_STEP" "$MERGE_STEP"
+# pull_requests.draft
+assert_dir_in_list "schema declares pull_requests.draft" "pull_requests.draft" "$schema_keys"
+assert_contains "schema validates pull_requests.draft as a boolean" "\`pull_requests.draft\` must be a boolean" "$SCHEMA"
+assert_dir_in_list "setup.md generates pull_requests.draft" "pull_requests.draft" "$(yaml_key_paths "$SETUP" '^## Generate')"
+assert_dir_in_list "README example has pull_requests.draft" "pull_requests.draft" "$(yaml_key_paths "$README" '^## Project Configuration')"
+assert_contains "build passes draft to the adapter" '**Draft:** `pull_requests.draft`' "$CREATE_PR_STEP"
+assert_contains "build does not merge a draft" "still a draft" "$MERGE_STEP"
+assert_contains "github creates the PR as a draft" "--draft" "$GH_ADAPTER/hosting.md"
+assert_contains "gitlab marks the MR a draft through the title" '--form-string "title=Draft: <title>"' "$GL_ADAPTER/hosting.md"
+assert_contains "gitlab existing-MR check reads the draft flag" "title, description, draft, author_id" "$GL_ADAPTER/hosting.md"
+# GitLab keeps the draft state in the title: an update without the prefix
+# marks the MR ready.
+assert_contains "gitlab update keeps the draft prefix" 'keep the `Draft: ` prefix' "$GL_UPDATE_MR"
+
+rm -f "$APPROVAL_STEP" "$CREATE_PR_STEP" "$MERGE_STEP" "$GL_UPDATE_MR"
 
 # ── Results ──────────────────────────────────────────────
 

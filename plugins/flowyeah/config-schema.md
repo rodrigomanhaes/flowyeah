@@ -24,6 +24,7 @@ Single source of truth for `flowyeah.yml` configuration. Referenced by setup, bu
 | `pull_requests.rebase` | boolean | `true` \| `false` | `true` | Rebase onto target before push |
 | `pull_requests.merge` | string | `auto` \| `manual` \| `ask` | `manual` | `auto` = merge via adapter; `manual` = report URL, never merge; `ask` = prompt user |
 | `pull_requests.merge_strategy` | string | `squash` \| `merge` \| `rebase` | `squash` | Determines where commit conventions are applied (PR title vs individual commits) |
+| `pull_requests.draft` | boolean | `true` \| `false` | `false` | `true` = `flowyeah:build` opens the PR/MR as a draft, so it is not ready for review until someone marks it ready (CI that skips drafts skips it too); a draft is never merged at step 7c. `false` = open it ready for review. Applies only when the build creates the PR/MR; an existing one keeps its state |
 | `pull_requests.writer` | string | agent name or `null` | `null` | Agent name = delegate PR/MR title and description to that agent, in every `merge_strategy`; takes precedence over `commits.writer` for title and description. `null` = `commits.writer` rules apply |
 | `code_review.agents` | list of strings | agent names | **required** (non-empty) | Always launched during CI wait |
 | `code_review.optional_agents` | list of strings | agent names | `[]` | AI decides based on what changed |
@@ -56,6 +57,7 @@ Single source of truth for `flowyeah.yml` configuration. Referenced by setup, bu
 | `code_review.instructions` file must exist (if present) | error | "code_review.instructions file not found: '<path>'" |
 | `code_review.impact_analysis` must be a non-empty string (if present) | error | "code_review.impact_analysis must be a non-empty agent name" |
 | `code_review.incremental` must be a boolean (if present) | error | "code_review.incremental must be true or false" |
+| `pull_requests.draft` must be a boolean (if present) | error | "pull_requests.draft must be true or false" |
 | `issues.adapter` required when `create_when_missing` is `ask` or `always` | error | "issues.adapter is required when create_when_missing is '\<value>'" |
 | `issues.adapter` must support issue creation (gitlab, github, or linear) | error | "issues.adapter '\<name>' does not support issue creation (only gitlab, github, linear)" |
 | `issues.adapter` must be a key in `adapters` | error | "issues.adapter '\<name>' is not configured in adapters" |

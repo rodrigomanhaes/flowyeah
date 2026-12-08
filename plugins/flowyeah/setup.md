@@ -375,6 +375,7 @@ pull_requests:
   rebase: <answer>
   merge: <answer>
   merge_strategy: <answer>
+  draft: true                             # no question asked; write only if the user asked for draft PRs/MRs
   writer: <answer>                        # omit if null
 
 code_review:

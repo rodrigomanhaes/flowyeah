@@ -477,7 +477,7 @@ When creating an issue, use the source adapter pointed to by `issues.adapter` to
 
 ```bash
 # GitHub
-gh pr view <branch> --json number,url,title,state,author,body 2>/dev/null
+gh pr view <branch> --json number,url,title,state,author,body,isDraft 2>/dev/null
 
 # GitLab — use the git host adapter's equivalent
 ```
@@ -499,6 +499,7 @@ Load the git host adapter from `adapters/<git_host>/connection.md` + `adapters/<
 - **Title:** see title rules below
 - **Body:** see body rules below
 - **Delete source branch:** `pull_requests.delete_source_branch`
+- **Draft:** `pull_requests.draft` — open the PR/MR as a draft. Only on creation: a PR/MR that already exists keeps its state, since someone may have marked it ready on purpose.
 
 **PR/MR title and body are the permanent record when squashing.** How much effort goes into them depends on `merge_strategy`:
 
@@ -617,6 +618,8 @@ A non-empty status means that agent edited files: report the agent and the files
 ### 7c. Merge Decision
 
 **GATE — verify Step 7b2 before proceeding.** Check `Before-merge hook (7b2)` in `progress.md`. If `progress.md` has no `Before-merge hook (7b2)` line, add it unchecked below `CI + code review (7b)`. If it is unchecked (and not N/A), STOP and execute Step 7b2 now — a session that crashed mid-hook must not reach the merge without passing through it. A session resumed from `Awaiting Merge` already passed 7b2 and does not re-run it.
+
+**A PR/MR that is still a draft is not merged**, whatever `pull_requests.merge` says: the draft says its review is not over. Pause the session as `manual` does (see "Awaiting Merge" below). Read the state now, through the adapter's "Check for Existing PR" (`isDraft` on GitHub, `draft` on GitLab): someone may have marked it ready since step 7.
 
 **CRITICAL — you MUST respect `pull_requests.merge` before merging anything:**
 

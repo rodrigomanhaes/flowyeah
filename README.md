@@ -276,6 +276,7 @@ pull_requests:
   rebase: true                            # Rebase before PR (default: true)
   merge: manual                           # auto | manual | ask (default: manual)
   merge_strategy: squash                  # squash | merge | rebase (default: squash)
+  draft: false                            # Open the PR/MR as a draft (default: false)
   writer: null                            # Agent for PR/MR title and description, or null (default: null — commits.writer rules apply)
 
 code_review:
