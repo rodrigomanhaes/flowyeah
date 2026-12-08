@@ -1,6 +1,6 @@
 ---
 name: respond
-description: Use when addressing review feedback on a pull request or merge request. Use --own to work through the findings from a prior review --own round.
+description: Use when addressing review feedback on a pull request or merge request. Use --own to work through the findings from a prior review --own round. Use --auto to triage without asking.
 ---
 
 # flowyeah:respond — PR/MR Review Response Pipeline
@@ -9,10 +9,12 @@ Addresses review feedback on a pull request or merge request. Fetches unresolved
 
 With `--own`, the source of items swaps from unresolved PR comments to findings produced by `/flowyeah:review --own [N]`. The pipeline reads `.flowyeah/review-approved-{N}.md`, runs the same evaluation + triage + implement flow, and closes the review round by setting `Phase: Responded` on the review session. No thread replies, resolves, or re-requests are sent because the findings were never public. Multiple rounds of `review --own` → `respond --own` can iterate on the same PR without explicit finalization between rounds.
 
+With `--auto`, in either mode, triage asks nothing for the items the session can decide: each one takes the action its evaluation recommends, and only an item that needs a product decision or that the evaluation cannot settle goes to the user. Without the flag, every item goes through the interactive triage of step 4.
+
 Completes the PR lifecycle: `build` creates PRs, `review` evaluates them, `respond` addresses feedback.
 
 ```
-flowyeah:respond [--own] [<number>]
+flowyeah:respond [--own] [--auto] [<number>]
 ```
 
 ## Invariant: Primary Checkout Is Untouched
@@ -25,7 +27,7 @@ This applies through the full lifecycle: steps 0-4 (config, identify, fetch, eva
 
 ## Argument Parsing
 
-The `--own` flag may appear in any position. The positional argument (if present) is the PR number; otherwise auto-detect from the current branch via the respond adapter.
+The `--own` and `--auto` flags may appear in any position, together or alone. The positional argument (if present) is the PR number; otherwise auto-detect from the current branch via the respond adapter.
 
 **Run from the main checkout.** If `git rev-parse --show-toplevel` contains `.flowyeah/worktrees/` or `.flowyeah/review-worktrees/`, STOP: "Run respond from the main checkout" — session files written inside a worktree are invisible to session-inject and tree-guard on the primary. Steps 5-7 `cd` into the worktree themselves.
 
@@ -33,6 +35,10 @@ In `--own` mode:
 - Platform-specific fetch (step 2 normal path) is replaced by reading the findings file.
 - Thread reply, thread resolve, and re-request-review steps are skipped (no public threads exist for self-findings).
 - Cleanup marks the linked review session as `Phase: Responded` instead of leaving it alone.
+
+In `--auto` mode:
+- Step 3 always runs, so every item has a recommendation.
+- Step 4 decides from the recommendations (see "Under `--auto`" in step 4) and the step 6 re-surface check settles itself; both still stop for the items they cannot decide.
 
 ## Pipeline
 
@@ -46,7 +52,7 @@ digraph respond {
     fetch [label="2. Fetch Review Comments"];
     praise_filter [label="2.5 Praise Filter" shape=diamond];
     evaluate [label="3. Evaluate Comments\n(skill and/or instructions)" style=dashed];
-    triage [label="4. Interactive Triage"];
+    triage [label="4. Interactive Triage\n(--auto: decided from step 3)"];
     worktree [label="5. Setup Worktree" shape=diamond];
     implement [label="6. Implement Fixes"];
     test [label="7. Test" shape=diamond];
@@ -116,9 +122,10 @@ Comments: <count> total
 Phase: <current_phase>
 Worktree: <path of the worktree resolved at step 5, or "none">
 WorktreeOwned: <true if respond created it, false if it already existed>
+Auto: <true when --auto was passed, false otherwise>
 ```
 
-`<slug>` is the branch name with `/` flattened to `-` (see `worktree-lifecycle.md`, Directory Naming) — build worktrees follow the same rule, so branch `feat/5588` maps to `feat-5588` regardless of which skill created it. `Worktree` defaults to `none` and is set by step 5 when the worktree is resolved (created or reused). `WorktreeOwned` records whether respond created the worktree itself — only owned worktrees are torn down in step 10 (normal mode); reused worktrees are left alone. Both fields are cleared back to `none`/`false` once cleanup completes. The hook injects them as-is on every prompt of the owning conversation so context recovery can verify worktree state.
+`<slug>` is the branch name with `/` flattened to `-` (see `worktree-lifecycle.md`, Directory Naming) — build worktrees follow the same rule, so branch `feat/5588` maps to `feat-5588` regardless of which skill created it. `Worktree` defaults to `none` and is set by step 5 when the worktree is resolved (created or reused). `WorktreeOwned` records whether respond created the worktree itself — only owned worktrees are torn down in step 10 (normal mode); reused worktrees are left alone. Both fields are cleared back to `none`/`false` once cleanup completes. `Auto` tells a resumed session how to finish triage (see the recovery table). The hook injects them as-is on every prompt of the owning conversation so context recovery can verify worktree state.
 
 `Session` names the conversation driving this respond: read it with `echo "$CLAUDE_CODE_SESSION_ID"`. Write it when creating the file, and rewrite it whenever this skill is invoked on an existing `respond-state-{N}.md`. The hooks act only for the conversation whose session id matches: it gets the full state and triage decisions; other conversations get nothing. In `--own` mode, updating `review-state-{N}.md` (step 10) leaves that file's `Session:` alone.
 
@@ -130,7 +137,7 @@ WorktreeOwned: <true if respond created it, false if it already existed>
 | `Identifying PR` | 1 | Re-run from start |
 | `Fetching Comments` | 2 | Re-run from step 2 |
 | `Evaluating` | 3 | Re-run from step 2 (comments lost) |
-| `Interactive Triage` | 4 | Read `respond-decisions-{N}.md`, re-present any finding without a recorded decision. Decisions already recorded (including `Final critique:`) are preserved. |
+| `Interactive Triage` | 4 | Read `respond-decisions-{N}.md`, re-present any finding without a recorded decision. Decisions already recorded (including `Final critique:`) are preserved. With `Auto: true`, decide the findings without a recorded decision as step 4's `--auto` path does, and re-present only the ones it hands to the user. |
 | `Setting Up Worktree` | 5 | Read `respond-decisions-{N}.md`, retry worktree setup |
 | `Implementing` | 6 | Read `respond-decisions-{N}.md`. For each `Action: implement` entry, check `git log` in the worktree for a commit whose subject references the finding (file + subject). Resume from the first implement decision with no corresponding commit. Re-apply the re-surface safety net on remaining pending decisions. |
 | `Testing` | 7 | Re-run tests |
@@ -364,6 +371,8 @@ Operates only on the actionable group from step 2.5 — praise has already been 
 
 **Skip only if neither `code_review.evaluation_skill` nor `code_review.instructions` is configured** — present comments raw without recommendations in step 4.
 
+Under `--auto` this step always runs, because step 4 decides from the recommendation: with neither configured, evaluate each comment inline against the codebase, verifying its claim as the branches below do.
+
 The plug that runs depends on what is configured (`evaluation_skill` is the *how* — general method; `code_review.instructions` is the *what* — project specifics):
 
 - **Both configured:** invoke `evaluation_skill` via the Skill tool, passing the instructions contents as additional project context.
@@ -403,6 +412,17 @@ Present findings from the step 2.5 actionable group one at a time (praise-ack it
 **Render before you ask.** The action prompt for a finding — whether the `[d]/[i]/[r]` text menu or a question-tool call — may only be issued in a response whose own visible message text already contains that finding's card and critique blocks. Before asking, check your output for the `═══` card header and for the code fence wrapping it; if either is missing, render the card first. A decision prompt without the card on screen asks the user to judge a finding they cannot see.
 
 **Link above each card.** Right above every card, and above the block of remarks that ask for nothing, go two lines: `PR #{N}: {title}` (`MR !{N}` on GitLab), then the web URL from the state file's `URL:` field, so the user can open the diff while judging the finding. When the item has a link (a thread comment or a remark outside a thread), a third line follows: `Comment: <url>`, so the user can open the conversation itself. Findings from `--own` have no link and skip it. Findings come one per message, so a link shown only once scrolls away by the third card. Print the URL bare, outside the code fence, where the terminal makes it clickable. This applies on every presentation, including a re-presentation after crash recovery.
+
+#### Under `--auto`
+
+The user passed `--auto` to hand triage over. No cards and no menus for the items the session can decide: each takes the action its step 3 critique recommends, and its decision is persisted as a user's would be (see Persistence), with the critique as `Final critique:`.
+
+- `implement` → `Action: implement`.
+- `reject` → `Action: reject`, with the critique's reasoning as the reason: in `--own` mode step 10 writes it to `own-rejections-{N}.md`; in normal mode step 8 posts it in the thread, or as the answer to a remark outside a thread.
+- `acknowledge` → `Action: acknowledge`. Passing `--auto` is the user choosing to react to remarks that ask for nothing.
+- `discuss` is not an outcome under `--auto`: it means the first round left something unverified. Run another evaluation round (the discussion-round contract below, with the session's own question as `user_question`) on what is missing, until it recommends implement or reject. In normal mode, a comment that asks a question and no change gets its answer instead: `Action: discuss`, with the answer in `Reply:`.
+
+Hand an item to the user when its critique is `unavailable`, when further rounds do not settle a `discuss`, or when deciding it takes a product decision or an API contract: the fix, or the refusal, would change what users or API clients see beyond what the PR/MR set out to do (a response field or status code, a parameter, an endpoint, a business rule, a text or flow on screen). Code cannot answer those, so the session does not either. Decide every other item first, then present the handed-over ones with the card, critique and menu below, one per prompt, and wait for each answer.
 
 #### Anti-pattern (do not do this)
 
@@ -484,7 +504,7 @@ When the item is a remark outside a thread (it has a Remark ID instead of a thre
 
 - **`a` — acknowledge:** the remark asks for nothing (a re-review with no new findings, a deploy notice, a status note). Record `Action: acknowledge`; step 8 reacts to it with 👍 and posts nothing.
 
-Only the user's `a`, on a card or on the block of remarks that ask for nothing, puts a reaction on someone else's remark. The agent never acknowledges a remark the user did not choose to, outside the praise rule of step 2.5.
+Only the user's `a`, on a card or on the block of remarks that ask for nothing, puts a reaction on someone else's remark. The agent never acknowledges a remark the user did not choose to, outside the praise rule of step 2.5 and the `--auto` path, which the user chose by passing the flag.
 
 #### Example discuss round
 
@@ -565,7 +585,7 @@ When all findings have a decision, exit the loop. Display a one-line summary:
 Triage complete: <implement_count> implement, <reject_count> reject, <acknowledge_count> acknowledge.
 ```
 
-Omit `<acknowledge_count> acknowledge` when it is zero.
+Omit `<acknowledge_count> acknowledge` when it is zero. Under `--auto`, append `, <asked_count> decided by the user` when step 4 handed any item over.
 
 Proceed to step 5 (setup worktree) if any decisions are `implement`. Otherwise, in `--own` mode, stop here with "No findings to implement — review round closed." and proceed directly to step 10 (cleanup). In normal mode, proceed to step 8 (push & reply) to post replies for rejected items and for `[s]`-path discussion replies, and to acknowledge remarks.
 
@@ -632,6 +652,8 @@ User responses:
 - **`r`** — re-open the discussion loop from step 4 for just that finding, then update the decision. Resume implementation from the next pending decision.
 - **`s`** — change finding `<j>`'s action to `reject` and record the reason ("skipped after re-surface: superseded by finding <i>'s fix"). Continue.
 
+Under `--auto`, settle it without the prompt: reread finding `<j>` against the code as it is now. Still holds → `k`. Already covered by finding `<i>`'s fix → `s`. Now needs a product decision or an API contract → ask the user with the prompt above.
+
 The 20-line proximity window is a heuristic. Cross-file refactors won't trigger the safety net — that's acceptable; the user can always interrupt the implementation manually if they notice a bigger landscape shift.
 
 #### Before closing the round
@@ -662,7 +684,7 @@ Run tests using `testing.command` and `testing.scope` from config. If tests fail
 2. **Reply to each comment thread** via the respond adapter:
    - **Implemented:** describe what was done (e.g., "Fixed — added guard clause for nil `user.email`")
    - **Rejected:** provide technical reasoning (e.g., "Single implementation — applying YAGNI here. The factory pattern would add indirection without a second consumer.")
-   - **Discuss:** post the user's reply text
+   - **Discuss:** post the `Reply:` text (the user's, or the session's answer under `--auto`)
    - **Praise-ack (auto):** post the `Reply` recorded at step 2.5 verbatim — do not rewrite it here
 3. **Resolve each thread after replying**
 4. **Answer each remark outside a thread** via the respond adapter:

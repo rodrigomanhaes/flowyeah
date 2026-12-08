@@ -934,7 +934,28 @@ assert_contains "gitlab existing-MR check reads the draft flag" "title, descript
 # marks the MR ready.
 assert_contains "gitlab update keeps the draft prefix" 'keep the `Draft: ` prefix' "$GL_UPDATE_MR"
 
-rm -f "$APPROVAL_STEP" "$CREATE_PR_STEP" "$MERGE_STEP" "$GL_UPDATE_MR"
+# respond --auto
+RESPOND_TRIAGE="$(mktemp)"
+section_of "### 4. Interactive Triage (per-finding discussion loop)" "$RESPOND_SKILL" > "$RESPOND_TRIAGE"
+assert_contains "respond usage names --auto" "flowyeah:respond [--own] [--auto] [<number>]" "$RESPOND_SKILL"
+TOTAL=$((TOTAL + 1))
+if grep -m1 '^description:' "$RESPOND_SKILL" | grep -qF -- "--auto"; then
+    PASS=$((PASS + 1))
+else
+    FAIL=$((FAIL + 1))
+    echo "FAIL: respond description names --auto"
+fi
+assert_contains "respond state records --auto" "Auto: <true" "$RESPOND_SKILL"
+assert_contains "respond step 3 always runs under --auto" "Under \`--auto\` this step always runs" "$RESPOND_SKILL"
+assert_contains "respond step 4 has the --auto path" "#### Under \`--auto\`" "$RESPOND_SKILL"
+assert_contains "respond --auto stops on product or API contract decisions" "a product decision or an API contract" "$RESPOND_TRIAGE"
+assert_contains "respond --auto settles discuss before recording" "\`discuss\` is not an outcome under \`--auto\`" "$RESPOND_TRIAGE"
+assert_contains "respond --auto asks when the critique is unavailable" "critique is \`unavailable\`" "$RESPOND_TRIAGE"
+assert_contains "respond --auto re-decides on crash recovery" "With \`Auto: true\`" "$RESPOND_SKILL"
+assert_contains "respond --auto settles the re-surface prompt itself" "Under \`--auto\`, settle it without the prompt" "$RESPOND_SKILL"
+assert_contains "README documents respond --auto" "flowyeah:respond --auto" "$README"
+
+rm -f "$APPROVAL_STEP" "$CREATE_PR_STEP" "$MERGE_STEP" "$RESPOND_TRIAGE" "$GL_UPDATE_MR"
 
 # ── Results ──────────────────────────────────────────────
 

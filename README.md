@@ -203,6 +203,15 @@ flowyeah:respond --own 42
 
 After completion, you can run another `flowyeah:review --own` round or finalize.
 
+### Triage without prompts
+
+`--auto` works in both modes. Each finding takes the action its evaluation recommends: fixes are implemented, rejections keep their reason (in `own-rejections-{N}.md` with `--own`, as a thread reply otherwise). Only a finding that needs a product or API contract decision, or that the evaluation cannot settle, is shown to you as a card.
+
+```
+flowyeah:respond --auto 42
+flowyeah:respond --own --auto 42
+```
+
 ### Validate your configuration
 
 `flowyeah:check` audits `flowyeah.yml` against the config schema. No arguments, no mutations — read-only.
