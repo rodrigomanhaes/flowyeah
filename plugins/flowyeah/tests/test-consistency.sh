@@ -896,6 +896,32 @@ assert_contains "GitLab inline positions come from the pinned head's version" 'm
 assert_contains "GitLab approval is pinned to the reviewed head" 'sha=<Head>' "$GL_ADAPTER/review.md"
 assert_contains "GitLab approval handles a moved head" '409 Conflict' "$GL_ADAPTER/review.md"
 
+# ── Section: Unattended runs ─────────────────────────────
+# A pipeline that reviews the PR in rounds after the push needs three things:
+# build pushes without stopping for approval, the PR/MR opens as a draft so
+# nobody (and no CI reviewer) picks it up before the rounds end, and respond
+# triages without a prompt per finding. Each one is opt-in.
+
+echo ""
+echo "=== Unattended runs ==="
+
+APPROVAL_STEP="$(mktemp)"
+CREATE_PR_STEP="$(mktemp)"
+MERGE_STEP="$(mktemp)"
+section_of "### 6b. Implementation Approval" "$BUILD_SKILL" > "$APPROVAL_STEP"
+section_of "### 7. Create PR/MR" "$BUILD_SKILL" > "$CREATE_PR_STEP"
+section_of "### 7c. Merge Decision" "$BUILD_SKILL" > "$MERGE_STEP"
+
+# implementation.approval: never
+assert_contains "schema accepts implementation.approval: never" '`always` \| `auto` \| `never`' "$SCHEMA"
+assert_contains "build 6b handles never" '**`never`**' "$APPROVAL_STEP"
+assert_contains "build 6b records the waived approval in state.md" "Approval: waived by config (implementation.approval: never)" "$APPROVAL_STEP"
+assert_contains "build checks off 6b when approval is never" 'N/A — implementation.approval: never' "$BUILD_SKILL"
+assert_contains "setup offers never" '**`never`**' "$SETUP"
+assert_contains "README documents never" "always | auto | never" "$README"
+
+rm -f "$APPROVAL_STEP" "$CREATE_PR_STEP" "$MERGE_STEP"
+
 # ── Results ──────────────────────────────────────────────
 
 echo ""

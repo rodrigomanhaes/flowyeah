@@ -121,7 +121,7 @@ digraph pipeline {
     implement -> commit -> test -> criteria;
     criteria -> approval [label="all met or\nnot verifiable here"];
     criteria -> implement [label="unmet"];
-    approval -> verification [label="approved /\nauto-approved"];
+    approval -> verification [label="approved /\nauto-approved /\nwaived (never)"];
     verification -> deliver [label="fresh evidence /\nnot configured"];
     verification -> implement [label="verification fails"];
     approval -> implement [label="changes requested"];
@@ -404,6 +404,7 @@ This step also runs when step 7b or 7b2 restarts from step 5, because the fix co
 
 - **`always`** — present the implementation for developer approval before pushing. For legacy, large, or critical codebases where every change needs human review before leaving the local environment.
 - **`auto`** (default) — AI assesses risk: straightforward changes proceed to push automatically; complex, large, or high-risk changes ask for approval.
+- **`never`** — proceed to push without asking, whatever the size or risk. For projects where the review happens after the push, in rounds on the PR/MR (usually opened as a draft, see `pull_requests.draft`): approving here would approve a version no reviewer has seen yet.
 
 **When asking for approval**, present:
 1. Summary of what was implemented and why
@@ -415,6 +416,8 @@ Then ask: **"Approve implementation?"** with options:
 - **Request changes** → ask what to change, return to step 4 (implement)
 
 **When `auto` skips approval**, log to `state.md` that approval was auto-granted with the rationale.
+
+**When `never` skips approval**, write `Approval: waived by config (implementation.approval: never)` to `state.md`, so a resumed session does not take the missing approval for a step it skipped.
 
 ### 6b2. Verification Gate
 
@@ -848,6 +851,7 @@ Has two sections: **Items** (implementation tasks from the plan) and **Pipeline*
 - Each item is checked off as it completes
 - The hook injection shows unchecked pipeline items on every prompt, preventing skipped steps
 - If `implementation.approval` is `auto` and auto-approved, check it off with a note
+- If `implementation.approval` is `never`, check it off as "N/A — implementation.approval: never"
 - If `process_skills.verification` is not configured, check off Verification gate as "N/A — no verification skill"
 - If the source was an issue tracker (Issue-Ref already set), check off Issue linkage as "N/A — source is issue tracker"
 - If `issues.create_when_missing` is `never`, check off Issue linkage as "skipped — create_when_missing: never"

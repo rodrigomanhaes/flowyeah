@@ -259,7 +259,7 @@ testing:
 
 implementation:
   brainstorm: auto                        # always | auto (default: auto)
-  approval: auto                          # always | auto (default: auto)
+  approval: auto                          # always | auto | never (default: auto)
   process_skills:
     brainstorming: null                   # Skill name or null
     planning: null                        # Skill name or null

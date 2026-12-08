@@ -143,10 +143,11 @@ Options: `always`, `auto` (default)
 
 > Approve implementation before pushing, or let AI decide?
 
-Options: `always`, `auto` (default)
+Options: `always`, `auto` (default), `never`
 
 - **`always`** — present the implementation for developer approval before pushing. Recommended for legacy, large, or critical codebases where every change needs human review before leaving the local environment.
 - **`auto`** — AI assesses risk: straightforward changes push automatically, complex or high-risk changes ask. Recommended for greenfield projects.
+- **`never`** — always push without asking. For projects that review the PR/MR after the push, in review rounds on a draft, before anyone else sees it.
 
 ### 9. Process skills
 

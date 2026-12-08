@@ -12,7 +12,7 @@ Single source of truth for `flowyeah.yml` configuration. Referenced by setup, bu
 | `testing.command` | string | any | **required** | Shell command to run tests. Suggest based on project files if missing |
 | `testing.scope` | string | `related` \| `full` | `related` | `related` = changed files + related specs; `full` = entire suite |
 | `implementation.brainstorm` | string | `always` \| `auto` | `auto` | `always` = brainstorm every task; `auto` = AI decides based on complexity |
-| `implementation.approval` | string | `always` \| `auto` | `auto` | `always` = present for approval before push; `auto` = AI assesses risk |
+| `implementation.approval` | string | `always` \| `auto` \| `never` | `auto` | `always` = present for approval before push; `auto` = AI assesses risk; `never` = push without asking, for projects that review the PR/MR after the push (for example in `flowyeah:review --own` rounds on a draft) |
 | `implementation.process_skills.brainstorming` | string | skill name | none | **Mandatory** when configured — skill invoked for brainstorming phase. If absent, brainstorm inline. Independent of `implementation.brainstorm` (which controls whether the phase runs, not how) |
 | `implementation.process_skills.planning` | string | skill name | none | **Mandatory** when configured — skill invoked for planning phase. If absent, plan inline. Independent of `implementation.brainstorm` |
 | `implementation.process_skills.tdd` | string | skill name | none | **Mandatory** when configured — skill invoked for TDD phase, in build and for respond's behavior fixes. If absent, do TDD inline. Applies even when `brainstorm: auto` skips to direct TDD |
