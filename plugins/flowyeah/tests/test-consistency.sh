@@ -954,6 +954,14 @@ assert_contains "respond --auto asks when the critique is unavailable" "critique
 assert_contains "respond --auto re-decides on crash recovery" "With \`Auto: true\`" "$RESPOND_SKILL"
 assert_contains "respond --auto settles the re-surface prompt itself" "Under \`--auto\`, settle it without the prompt" "$RESPOND_SKILL"
 assert_contains "README documents respond --auto" "flowyeah:respond --auto" "$README"
+# Under --auto the session that rejects is the one that would implement. A
+# rejection in --own mode also silences the finding in later rounds, so a
+# fresh agent that never saw the verdict tries to prove it first.
+assert_contains "respond --auto checks each rejection before recording it" "A rejection is checked before it is recorded" "$RESPOND_TRIAGE"
+assert_contains "the adversarial agent does not see the verdict" "not the critique, its reasoning or its verdict" "$RESPOND_TRIAGE"
+assert_contains "a proven finding goes to the user, not back to the session" "**Proven** → do not reject" "$RESPOND_TRIAGE"
+assert_contains "respond detects an adversarial agent that edited the primary" "the agent edited the primary checkout" "$RESPOND_TRIAGE"
+assert_contains "README mentions the rejection check" "before a rejection is recorded" "$README"
 
 rm -f "$APPROVAL_STEP" "$CREATE_PR_STEP" "$MERGE_STEP" "$RESPOND_TRIAGE" "$GL_UPDATE_MR"
 

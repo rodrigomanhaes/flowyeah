@@ -205,7 +205,7 @@ After completion, you can run another `flowyeah:review --own` round or finalize.
 
 ### Triage without prompts
 
-`--auto` works in both modes. Each finding takes the action its evaluation recommends: fixes are implemented, rejections keep their reason (in `own-rejections-{N}.md` with `--own`, as a thread reply otherwise). Only a finding that needs a product or API contract decision, or that the evaluation cannot settle, is shown to you as a card.
+`--auto` works in both modes. Each finding takes the action its evaluation recommends: fixes are implemented, rejections keep their reason (in `own-rejections-{N}.md` with `--own`, as a thread reply otherwise). A fresh agent that never saw the verdict tries to prove each finding before a rejection is recorded; if it does, the finding comes to you instead. Only those, and a finding that needs a product or API contract decision or that the evaluation cannot settle, are shown to you as cards.
 
 ```
 flowyeah:respond --auto 42
