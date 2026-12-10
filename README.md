@@ -169,7 +169,7 @@ After showing findings, you choose:
 - **Delegate** — hand off to `flowyeah:respond --own 42` for automated fixes
 - **Finalize** — clean up immediately
 
-You can run multiple `--own` rounds before finalizing.
+A round with no finding to fix skips the menu and closes itself. You can run multiple `--own` rounds before finalizing.
 
 ### Address review feedback on a PR
 

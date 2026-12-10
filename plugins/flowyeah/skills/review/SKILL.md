@@ -107,7 +107,7 @@ Worktree: <relative path under .flowyeah/review-worktrees/{N}/ or "none">
 - Round <n> (head <short sha>): <counts written by respond --own step 10>
 ```
 
-`## Rounds` exists only in `--own` mode. `respond --own` step 10 appends one line per round, and each new `--own` round carries the section into the state file it writes (see "Conflict: Re-invoking `/review`"), so it holds the PR's whole series until `finalize` deletes the file.
+`## Rounds` exists only in `--own` mode. `respond --own` step 10 appends one line per round (step 5c writes it for a round with no approved finding), and each new `--own` round carries the section into the state file it writes (see "Conflict: Re-invoking `/review`"), so it holds the PR's whole series until `finalize` deletes the file.
 
 `Session` names the conversation driving this review: read it with `echo "$CLAUDE_CODE_SESSION_ID"`. Write it when creating the file, and rewrite it whenever this skill is invoked on an existing `review-state-{N}.md`, so a review resumed in a new conversation moves with it. The hooks act only for the conversation whose session id matches: it gets the full state, approved findings, and rejection count; every other conversation in the checkout gets nothing.
 
@@ -131,10 +131,10 @@ Worktree: <relative path under .flowyeah/review-worktrees/{N}/ or "none">
 | `Interactive Approval` | 5 | Read `review-approved-{N}.md`, re-present unapproved findings |
 | `Choosing Review Type` | 6 | Re-ask review type question |
 | `Submitting Review` | 7 | GitHub submits atomically — check whether the review exists, then retry or clean up. GitLab submission is N discussion POSTs + a note + the reviewer-state call + optional approve and can half-succeed: list the MR's discussions, skip findings already posted, and resume from the first missing one (see the adapter's partial-failure guidance) — never blind-retry the whole batch |
-| `Findings Delivered` | 5b-5c | Re-present the next action menu. If `review-approved-{N}.md` is missing, re-run from step 5 (Interactive Approval). |
+| `Findings Delivered` | 5b-5c | Re-present the next action menu, or, with no approved finding, close the round as 5c describes. If `review-approved-{N}.md` is missing, re-run from step 5 (Interactive Approval). |
 | `Fixing` | after 5c | Do not resume the review pipeline. Findings are informational context. |
 | `Delegated` | after 5c | Do not resume the review pipeline. Findings are informational context for the next session. |
-| `Responded` | after 5c | Do not resume the review pipeline. A prior `respond --own` cycle closed this round. A fresh `review --own` invocation overwrites state silently; `review finalize` is still valid. |
+| `Responded` | after 5c | Do not resume the review pipeline. A prior `respond --own` cycle, or step 5c for a round with no approved finding, closed this round. A fresh `review --own` invocation overwrites state silently; `review finalize` is still valid. |
 
 After the user makes approval decisions (step 5), persist results to `.flowyeah/review-approved-{N}.md`:
 
@@ -492,6 +492,14 @@ Persist approved findings to `review-approved-{N}.md` (already done in step 5). 
 Update `review-state-{N}.md`: set `Phase: Findings Delivered`.
 
 #### 5c. Next Action Menu
+
+**With no approved finding** (the agents found none, or the batch decision approved none), skip the menu: there is nothing to fix or delegate, and no `respond --own` will run to close the round. Close it here, in this order, so `Phase: Responded` is written last:
+
+1. Tear the review worktree down as described below.
+2. Record the round under `## Rounds` at the end of `review-state-{N}.md`, creating the section if absent and replacing this round's line if it is already there: `- Round {n} (head {short Head}): 0 findings`.
+3. Remove `review-approved-{N}.md` and set `Phase: Responded`.
+
+Report that the round found nothing to fix. The next `review --own` starts from this round's head, and `review finalize` is still valid.
 
 **Before presenting the menu:** if `Worktree:` in `review-state-{N}.md` is set and not `none`, tear the review worktree down now (`git worktree remove --force <path>`, then `rm -rf <path>` if the directory survives) and set the field back to `none` — the review worktree serves the review pipeline only, and both "Fix now" and "Delegate" terminate that pipeline; leaving it behind orphans it across rounds.
 
