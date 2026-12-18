@@ -695,7 +695,7 @@ Run tests using `testing.command` and `testing.scope` from config. If tests fail
    - **Praise-ack (auto):** post the `Reply` recorded at step 2.5 verbatim — do not rewrite it here
 3. **Resolve each thread after replying**
 4. **Answer each remark outside a thread** via the respond adapter:
-   - **Implemented, rejected or discussed:** post the same reply text as a new comment, through "Reply to a Remark Outside a Thread". It mentions the author and links the remark. There is nothing to resolve; your comment is the answer.
+   - **Implemented, rejected or discussed:** post the same reply text as a new comment, through "Reply to a Remark Outside a Thread". It links the remark and mentions the author, unless the author is a bot (see the adapter). There is nothing to resolve; your comment is the answer.
    - **Acknowledged:** react to the remark through "Acknowledge a Remark". Post no comment.
 
 ### 9. Re-request Review

@@ -154,11 +154,12 @@ curl -s --request PUT -H "Authorization: Bearer $TOKEN" \
 
 ## Reply to a Remark Outside a Thread
 
-A note outside a thread has no thread to reply in, so the answer is a new note on the MR. Mention the author and link the note, so the answer stays attached to what it answers. Same `--form-string` rule as "Reply to Discussion":
+A note outside a thread has no thread to reply in, so the answer is a new note on the MR. Mention the author and link the note, so the answer stays attached to what it answers. When the author is a bot user of the project, leave the mention out and start the body with the quoted line and its link: in some repositories a mention of the review bot starts a new bot run. Same `--form-string` rule as "Reply to Discussion":
 
 ```bash
 TMPDIR_FY="${TMPDIR_FY:-$(mktemp -d)}"
 # write "@<author> <reply_text>", a blank line and "> <first line of the remark> ([original](<url>))" to "$TMPDIR_FY/reply.md" first
+# to a bot author: "> <first line of the remark> ([original](<url>))", a blank line and "<reply_text>"
 REPLY=$(cat "$TMPDIR_FY/reply.md")
 curl -s --request POST -H "Authorization: Bearer $TOKEN" \
   --form-string "body=$REPLY" \

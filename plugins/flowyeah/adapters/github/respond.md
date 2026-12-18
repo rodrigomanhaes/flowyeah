@@ -199,7 +199,7 @@ gh api graphql -f query='
 
 ## Reply to a Remark Outside a Thread
 
-A remark outside a thread has no thread to reply in, so the answer is a new comment on the pull request. Mention the author and link the remark, so the answer stays attached to what it answers.
+A remark outside a thread has no thread to reply in, so the answer is a new comment on the pull request. Mention the author and link the remark, so the answer stays attached to what it answers. When the author is a bot account (the login ends in `[bot]`), leave the mention out and start the body with the quoted line and its link: in some repositories a mention of the review bot starts a new bot run.
 
 ```bash
 REPO=$(gh repo view --json owner,name --jq '"\(.owner.login)/\(.name)"')
@@ -211,6 +211,17 @@ gh api "repos/${REPO}/issues/<number>/comments" \
 ```
 
 `--raw-field` because the body starts with `@`, which `--field` reads as a file path.
+
+To a bot author, without the mention:
+
+```bash
+gh api "repos/${REPO}/issues/<number>/comments" \
+  --method POST --raw-field body="> <first line of the remark> ([original](<url>))
+
+<reply_text>"
+```
+
+Without the leading `@`, `--raw-field` is no longer required; keeping it does no harm.
 
 ## Acknowledge a Remark
 
