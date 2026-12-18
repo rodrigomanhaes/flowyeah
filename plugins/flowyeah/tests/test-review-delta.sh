@@ -166,6 +166,34 @@ test_file_added_in_round_2() {
     teardown
 }
 
+# A file the PR creates is one hunk against the target branch, the whole file.
+# Between two heads that both have it, only the author's change to it counts.
+file_created_by_the_pr_then_changed() {
+    local label="$1" rebase="$2" old new
+    setup_repo
+    git checkout -q -b pr
+    seq 1 30 | sed 's/^/E/' > E.txt && git add E.txt
+    old=$(commit_push "pr round 1")
+    [ "$rebase" = yes ] && move_main_and_rebase
+    edit_line E.txt E15 "E15 v2"
+    new=$(commit_push "pr round 2")
+    run_delta "$old" "$new" main
+    assert_eq "$label: exit 0" 0 "$CODE"
+    assert_contains "$label: the changed line" "+E15 v2" "$OUT"
+    assert_contains "$label: the line it replaced" "-E15" "$OUT"
+    assert_not_contains "$label: lines far from the change left out" "+E3" "$OUT"
+    assert_not_contains "$label: nothing undone" "undone since" "$OUT"
+    teardown
+}
+
+test_file_created_by_the_pr_changed_in_round_2() {
+    file_created_by_the_pr_then_changed "created file" no
+}
+
+test_file_created_by_the_pr_changed_after_rebase() {
+    file_created_by_the_pr_then_changed "created file + rebase" yes
+}
+
 test_author_deletes_lines() {
     setup_repo
     local old new
@@ -423,6 +451,8 @@ test_plain_new_commit
 test_rebase_with_author_change
 test_clean_rebase
 test_file_added_in_round_2
+test_file_created_by_the_pr_changed_in_round_2
+test_file_created_by_the_pr_changed_after_rebase
 test_author_deletes_lines
 test_file_left_pr
 test_author_changes_binary

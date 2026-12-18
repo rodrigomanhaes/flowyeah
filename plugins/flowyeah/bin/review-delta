@@ -7,8 +7,9 @@ Compares the PR patch at each head (the diff from its merge base with
 origin/<target_branch>) file by file, with zero context and without line
 numbers, so a rebase that only moved the target branch yields nothing.
 Prints, for each file, the hunks of the current patch (normal context) that
-overlap a hunk the author changed, plus the header of a file whose mode or
-binary content the author changed. Then, under a line starting with
+overlap a hunk the author changed (for a file the PR creates at both heads,
+the diff between the heads instead, since its patch is one hunk), plus the
+header of a file whose mode or binary content the author changed. Then, under a line starting with
 "# undone since", the hunks the PR had at the old head and no longer has,
 including files that left the PR. Empty output means the author changed
 nothing.
@@ -139,6 +140,17 @@ def header_changed(old, new, path, old_zero, new_zero):
     return False
 
 
+def created_by_the_pr(patch):
+    return any(line.startswith("new file mode ") for line in split_hunks(patch)[0])
+
+
+def between_heads(old, new, path):
+    """The change to path between the two heads, for a file both heads add: the target branch never had it."""
+    patch = git("diff", *DIFF_FLAGS, "-U3", old, new, "--", path, env={"GIT_LITERAL_PATHSPECS": "1"}).stdout
+    header, hunks = split_hunks(patch)
+    return header + [line for h in hunks for line in h]
+
+
 def delta(old, new, target):
     git("fetch", "-q", "origin", target, check=False)
     for sha in (old, new):
@@ -152,7 +164,12 @@ def delta(old, new, target):
     for path in sorted(zero[new]):
         old_zero, new_zero = zero[old].get(path, ""), zero[new][path]
         ranges = [hunk_range(h, "new") for h in unmatched(old_zero, new_zero)]
-        if ranges or header_changed(old, new, path, old_zero, new_zero):
+        if not (ranges or header_changed(old, new, path, old_zero, new_zero)):
+            continue
+        # The PR patch of a file it creates is one hunk, the whole file, so any change overlaps all of it.
+        if created_by_the_pr(old_zero) and created_by_the_pr(new_zero):
+            changed += between_heads(old, new, path)
+        else:
             changed += overlapping(full[new][path], ranges)
 
     # An old hunk is undone when no new hunk now changes the same base lines;
