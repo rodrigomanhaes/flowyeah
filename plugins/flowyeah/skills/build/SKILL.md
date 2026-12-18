@@ -367,6 +367,8 @@ How much effort goes into commit messages depends on `pull_requests.merge_strate
 | `rebase` | **Full.** Apply `commits.conventions` and `commits.writer` (if `null`, write the message directly without delegating to an agent). These commits ARE the final history — they land directly on the target branch. | No merge commit; individual commits are the permanent record. |
 | `merge` | **Full.** Apply `commits.conventions` and `commits.writer` (if `null`, write the message directly without delegating to an agent). Individual commits are visible in branch history. | Both merge commit (PR title) and branch commits survive. |
 
+Write commit messages in the language the project's own instructions set for commits (its CLAUDE.md or contributing guide). `language` sets the language of what people read in the conversation and the PR; it applies to commits only when the project says nothing about them.
+
 ### 6. Test
 
 **Before running tests**, export the worktree env vars from `state.md`'s `## Worktree Env` section. These must be active for every command that interacts with isolated dependencies (database, Redis, etc.).
