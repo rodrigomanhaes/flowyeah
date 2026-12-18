@@ -67,7 +67,8 @@ Resolve `worktree.env` from `flowyeah.yml`:
 2. **Persist the resolved values** — the calling skill decides where (e.g., `state.md ## Worktree Env` for build, `respond-state-{N}.md ## Worktree Env` for respond). Teardown reads from the same location.
 3. Export the resolved env vars into the current shell environment.
 4. **Append to `.envrc`** in the worktree root — one `export KEY=VALUE` line per resolved env var, inside a delimited block. Mark `.envrc` as `assume-unchanged` so git ignores the modification in this worktree (the file may already be tracked with the project's own direnv config). If `direnv` is on `PATH`, run `direnv allow .` so it activates automatically when the user enters the directory.
-5. Run each command in `worktree.setup` sequentially, with the env vars exported. If any setup command fails, **STOP** and report — do not proceed with broken dependencies.
+5. Before the setup commands, check that the `.envrc` block and the `## Worktree Env` section each have one line per entry of `worktree.env`, literal values included, and use the block markers shown below. A missing entry fails the commands that need it later, far from its cause.
+6. Run each command in `worktree.setup` sequentially, with the env vars exported. If any setup command fails, **STOP** and report — do not proceed with broken dependencies.
 
 ```bash
 # Generate env values (for each "auto" entry)
