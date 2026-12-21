@@ -573,6 +573,8 @@ After PR/MR creation, check `hooks.pr.after_create` in `flowyeah.yml`. If config
 
    If `code_review.instructions` is configured, include the file contents as additional context passed to each agent alongside the diff and changed files.
 
+   Tell each agent: never read, search or print environment or secret files (`.env`, `.env.*`, `.envrc`, credential files). Exclude them from every search (`--exclude='.env*'`, `-g '!.env*'`). When a fact lives only there, name the variable and leave its value out.
+
 **When results come back:** remove the checkouts first, before fixing anything. Their copies of the code would otherwise be in reach of any test runner or linter that does not honor `.gitignore`. This worktree's own `git status` does not show an edit made inside a checkout, so ask each one:
 
 ```bash
