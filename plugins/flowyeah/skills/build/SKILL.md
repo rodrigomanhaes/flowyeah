@@ -287,6 +287,8 @@ After writing session files, follow the **Setup** procedure from `worktree-lifec
 1. **Symlinks** — resolve `worktree.symlinks` from `flowyeah.yml`
 2. **Environment** — resolve `worktree.env`, persist to `state.md` under `## Worktree Env`, export, run `worktree.setup` commands
 
+The Setup procedure runs also when the worktree is created by hand to follow the repository's branch convention. After it, check that every `worktree.symlinks` entry is a link in the worktree and that `.envrc` holds the flowyeah block; a missing one means Setup did not run: run it before step 4.
+
 ### 3b. Verify Worktree Isolation
 
 ```bash
