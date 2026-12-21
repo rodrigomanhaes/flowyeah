@@ -668,6 +668,7 @@ The 20-line proximity window is a heuristic. Cross-file refactors won't trigger 
 - Read the fixes committed in this round against each other, not only against their own scenario: two fixes can undo each other.
 - A sweep ("replace every reference to X") is checked as exhaustive with a grep before the round closes; a partial sweep leaves no symptom.
 - Check pointers at the PR head and at the current default branch: a rebase can kill a path that was right in the PR.
+- A sentence a fix wrote that describes what the code does (a doc or a comment saying a case is checked, accepted or refused) has, in the same round, a test that fails when that behavior changes. Write the test, or cut the sentence to what the existing tests already pin; otherwise the next round finds the gap the sentence opened.
 
 #### After all implement decisions are done
 
