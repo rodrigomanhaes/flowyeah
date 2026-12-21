@@ -420,6 +420,7 @@ Adjust all default scores based on evidence, the same as `3b`.
 5. Deduplicate against other reviewers' open threads — if a finding raises the same concern another reviewer already flagged (same file, overlapping lines, same issue), drop the finding. Instead, if you have useful context to add, note it for a reply to their thread (see step 5 presentation). Don't repeat what someone else already said
 6. Inject `unresolved_findings[]` into the consolidated list. Each gets tagged `(previously raised, still unresolved)`. They keep their original severity — no escalation, no demotion
 7. Do **not** inject `previously_rejected_findings[]` into the consolidated list. The user already rejected these — re-presenting them would defeat the persistence mechanism. They served their purpose as agent context in step 3. The only thing that surfaces them again is if an agent legitimately raises the same concern with new information, in which case it lands as a regular new finding (not as a rejected-and-re-raised one — the agent has attested to new facts, so the prior rejection no longer applies; annotating the finding as "previously rejected" would prejudice the user against the agent's new framing).
+8. A finding that dates something in the history (since when a path exists, which PR brought it) carries the `git log -S '<symbol>' -- <file>` line that shows it, or leaves the date out. A later round or the respond copies the date as given, and a wrong one reaches the docs.
 
 **False positive rubric — do NOT flag:**
 - Something that looks like a bug but isn't
