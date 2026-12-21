@@ -880,6 +880,7 @@ assert_contains "respond --own records the round in review-state" "under a \`## 
 assert_contains "respond --own ends the round with a recommendation" "End the round with a recommendation" "$RESPOND_SKILL"
 assert_contains "review falls back on any review-delta failure" "Any other exit" "$REVIEW_SKILL"
 assert_contains "review tells agents about undone changes" "# undone since" "$REVIEW_SKILL"
+assert_contains "review tells agents about the change inside a hunk" "# changed between heads" "$REVIEW_SKILL"
 # Round: undercounts rounds without inline comments, so the summary line carries no number.
 assert_not_contains "summary line does not number the round" "Round {n}: reviewed what changed" "$REVIEW_SKILL"
 assert_contains "summary says when there was nothing to review" "nothing new to review" "$REVIEW_SKILL"

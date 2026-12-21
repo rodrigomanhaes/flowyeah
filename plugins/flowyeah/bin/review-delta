@@ -9,7 +9,11 @@ numbers, so a rebase that only moved the target branch yields nothing.
 Prints, for each file, the hunks of the current patch (normal context) that
 overlap a hunk the author changed (for a file the PR creates at both heads,
 the diff between the heads instead, since its patch is one hunk), plus the
-header of a file whose mode or binary content the author changed. Then, under a line starting with
+header of a file whose mode or binary content the author changed. After the
+hunks of a file the target branch has, a line starting with "# changed between
+heads" precedes the hunks of the diff between the heads that touch the
+author's change, when they differ from the hunks above: a block the PR adds is
+one hunk, however little of it the author changed. Then, under a line starting with
 "# undone since", the hunks the PR had at the old head and no longer has,
 including files that left the PR. Empty output means the author changed
 nothing.
@@ -122,10 +126,18 @@ def base_line_map(base_old, base_new, path):
     return mapped
 
 
-def overlapping(patch, ranges):
+def touches(hunk, ranges):
+    lo, hi = hunk_range(hunk, "new")
+    return any(lo <= r_hi and r_lo <= hi for r_lo, r_hi in ranges)
+
+
+def overlapping_hunks(patch, ranges):
     header, hunks = split_hunks(patch)
-    hit = [h for h in hunks
-           if any(lo <= r_hi and r_lo <= hi for lo, hi in [hunk_range(h, "new")] for r_lo, r_hi in ranges)]
+    return header, [h for h in hunks if touches(h, ranges)]
+
+
+def overlapping(patch, ranges):
+    header, hit = overlapping_hunks(patch, ranges)
     return header + [line for h in hit for line in h]
 
 
@@ -144,11 +156,28 @@ def created_by_the_pr(patch):
     return any(line.startswith("new file mode ") for line in split_hunks(patch)[0])
 
 
+def between_heads_hunks(old, new, path):
+    return split_hunks(git("diff", *DIFF_FLAGS, "-U3", old, new, "--", path,
+                           env={"GIT_LITERAL_PATHSPECS": "1"}).stdout)
+
+
 def between_heads(old, new, path):
     """The change to path between the two heads, for a file both heads add: the target branch never had it."""
-    patch = git("diff", *DIFF_FLAGS, "-U3", old, new, "--", path, env={"GIT_LITERAL_PATHSPECS": "1"}).stdout
-    header, hunks = split_hunks(patch)
+    header, hunks = between_heads_hunks(old, new, path)
     return header + [line for h in hunks for line in h]
+
+
+def changed_inside(old, new, path, ranges, shown):
+    """The author's change inside the shown PR hunks of a file the target branch has.
+
+    A block the PR adds stays one hunk of the PR patch, so a one-line change
+    inside it shows the whole block. Between the heads the target branch may
+    have moved too, so only the hunks that touch the author's ranges count.
+    Nothing when they repeat the shown hunks."""
+    hit = [h for h in between_heads_hunks(old, new, path)[1] if touches(h, ranges)]
+    if not hit or [h[1:] for h in hit] == [h[1:] for h in shown]:
+        return []
+    return [f"# changed between heads {old[:12]}..{new[:12]}: {path}"] + [line for h in hit for line in h]
 
 
 def delta(old, new, target):
@@ -170,7 +199,9 @@ def delta(old, new, target):
         if created_by_the_pr(old_zero) and created_by_the_pr(new_zero):
             changed += between_heads(old, new, path)
         else:
-            changed += overlapping(full[new][path], ranges)
+            header, shown = overlapping_hunks(full[new][path], ranges)
+            changed += header + [line for h in shown for line in h]
+            changed += changed_inside(old, new, path, ranges, shown)
 
     # An old hunk is undone when no new hunk now changes the same base lines;
     # otherwise the author modified it, and the new hunk already shows that.

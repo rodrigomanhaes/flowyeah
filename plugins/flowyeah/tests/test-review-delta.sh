@@ -118,6 +118,7 @@ test_plain_new_commit() {
     assert_contains "plain commit: the new line" "+B70 fix" "$OUT"
     assert_not_contains "plain commit: A left out" "A.txt" "$OUT"
     assert_not_contains "plain commit: round 1 line left out" "+B50 pr" "$OUT"
+    assert_not_contains "plain commit: no section repeating the hunk" "# changed between heads" "$OUT"
     assert_eq "plain commit: quiet stderr" "" "$ERR"
     teardown
 }
@@ -192,6 +193,38 @@ test_file_created_by_the_pr_changed_in_round_2() {
 
 test_file_created_by_the_pr_changed_after_rebase() {
     file_created_by_the_pr_then_changed "created file + rebase" yes
+}
+
+# A block the PR adds to a file main already has stays one hunk of the PR
+# patch, so a change inside it overlaps the whole block. The section under
+# "# changed between heads" shows only what the author changed in it.
+block_in_existing_file_then_changed() {
+    local label="$1" rebase="$2" old new section
+    setup_repo
+    git checkout -q -b pr
+    seq 1 70 | sed 's/^/N/' > "$ROOT/block" && sed -i "/^B50\$/r $ROOT/block" B.txt
+    old=$(commit_push "pr round 1")
+    [ "$rebase" = yes ] && move_main_and_rebase
+    for n in $(seq 31 40); do edit_line B.txt "N$n" "N$n v2"; done
+    new=$(commit_push "pr round 2")
+    run_delta "$old" "$new" main
+    section=$(printf '%s\n' "$OUT" | sed -n '/^# changed between heads/,/^diff --git \|^# undone since/p')
+    assert_eq "$label: exit 0" 0 "$CODE"
+    assert_contains "$label: the block is still shown" "+N1" "$OUT"
+    assert_contains "$label: section marker" "# changed between heads" "$OUT"
+    assert_eq "$label: section has only the 10 changed lines" 10 "$(printf '%s\n' "$section" | grep -c '^+N')"
+    assert_contains "$label: section has the change" "+N35 v2" "$section"
+    assert_not_contains "$label: section leaves out the rest of the block" "N10" "$section"
+    assert_not_contains "$label: main's edit to the file left out" "B10 main" "$OUT"
+    teardown
+}
+
+test_block_in_existing_file_changed_in_round_2() {
+    block_in_existing_file_then_changed "existing file block" no
+}
+
+test_block_in_existing_file_changed_after_rebase() {
+    block_in_existing_file_then_changed "existing file block + rebase" yes
 }
 
 test_author_deletes_lines() {
@@ -453,6 +486,8 @@ test_clean_rebase
 test_file_added_in_round_2
 test_file_created_by_the_pr_changed_in_round_2
 test_file_created_by_the_pr_changed_after_rebase
+test_block_in_existing_file_changed_in_round_2
+test_block_in_existing_file_changed_after_rebase
 test_author_deletes_lines
 test_file_left_pr
 test_author_changes_binary
