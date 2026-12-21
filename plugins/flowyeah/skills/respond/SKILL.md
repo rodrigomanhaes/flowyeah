@@ -789,9 +789,8 @@ Also possible: {other command}
 
 Follow the **Teardown** procedure from `worktree-lifecycle.md` (at the plugin root):
 
-1. **Close IDE windows** — prevent VSCode from freezing
-2. **Run teardown commands** — read env from `respond-state-{N}.md ## Worktree Env`, export, run `worktree.teardown`
-3. **Remove worktree** — `git worktree remove`
+1. **Run teardown commands** — read env from `respond-state-{N}.md ## Worktree Env`, export, run `worktree.teardown`
+2. **Remove worktree** — `git worktree remove`
 
 Then remove session files (`respond-state-{N}.md` and `respond-decisions-{N}.md`).
 

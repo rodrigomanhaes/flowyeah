@@ -725,9 +725,8 @@ Removes the worktree and everything in it, including `.flowyeah/` session files.
 
 Follow the **Teardown** procedure from `worktree-lifecycle.md` (at the plugin root):
 
-1. **Close IDE windows** — prevent VSCode from freezing
-2. **Run teardown commands** — read env from `state.md ## Worktree Env`, export, run `worktree.teardown`
-3. **Remove worktree** — `cd` to main checkout, `git worktree remove`
+1. **Run teardown commands** — read env from `state.md ## Worktree Env`, export, run `worktree.teardown`
+2. **Remove worktree** — `cd` to main checkout, `git worktree remove`
 
 Before removal, refresh the default branch ref — the next worktree is created from `origin/$DEFAULT_BRANCH`, so a refs-only fetch is all the update needed (the primary's HEAD stays wherever the user left it):
 
@@ -736,7 +735,7 @@ cd "$MAIN_WORKTREE"
 git fetch origin $DEFAULT_BRANCH
 ```
 
-Then remove the worktree as Teardown step 3 describes: reviewer checkouts left by step 7b first, then the worktree, then `git worktree prune`.
+Then remove the worktree as Teardown step 2 describes: reviewer checkouts left by step 7b first, then the worktree, then `git worktree prune`.
 
 ## Continuous Mode (`--continuous`)
 
@@ -894,7 +893,7 @@ When a pipeline step fails irrecoverably (e.g., 3 CI failures, a merge conflict 
 
 1. **Before worktree cleanup:** save `state.md` and `findings.md` to `tmp/flowyeah/aborted/<key>/` for post-mortem
 2. **Reset the plan task:** uncheck `[x]` → `[ ]` in `tmp/flowyeah/plans/<key>.md` if it was prematurely marked
-3. **Clean up worktree:** remove it as `worktree-lifecycle.md` Teardown step 3 describes (before branch deletion — git refuses to delete a branch checked out in a worktree)
+3. **Clean up worktree:** remove it as `worktree-lifecycle.md` Teardown step 2 describes (before branch deletion — git refuses to delete a branch checked out in a worktree)
 4. **Clean up branches:** delete the remote branch if the PR was already created but not merged, then the local branch: `git branch -D <branch>`. Without the local deletion, the claim rule in step 2 sees the leftover branch as a claim and skips the retried task on every future run. **Skip both deletions when `On-Branch: true`** — the branch existed before flowyeah and should not be deleted on rollback.
 5. **Report:** summarize what happened, what was saved, and what the user should do next
 

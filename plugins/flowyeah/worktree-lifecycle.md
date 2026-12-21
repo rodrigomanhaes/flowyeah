@@ -116,24 +116,7 @@ This section is read during teardown to export the same values before running te
 
 Run these steps in order. Teardown is **best-effort** — failures warn but don't block removal.
 
-### 1. Close IDE windows
-
-Prevent VSCode from freezing when the worktree directory disappears:
-
-1. Check if `code` CLI is available (`which code`)
-2. If available, run `code --status 2>/dev/null` and check if any window lists the worktree path
-3. If a window is found, close it: `code "$WORKTREE_PATH" --command "workbench.action.closeWindow"`
-4. If `code --status` fails or isn't available, scan `/proc/*/cmdline` for VSCode processes containing the worktree path as a fallback
-5. Best-effort — if detection or closing fails, warn and continue
-
-```bash
-if /usr/bin/which code >/dev/null 2>&1; then
-  code "$WORKTREE_PATH" --command "workbench.action.closeWindow" 2>/dev/null || \
-    echo "Warning: Failed to close VSCode window, continuing with cleanup" >&2
-fi
-```
-
-### 2. Run teardown commands
+### 1. Run teardown commands
 
 1. Read env vars from the session state file's `## Worktree Env` section
 2. Export them
@@ -149,7 +132,7 @@ export REDIS_DB=pL7nR2wY
 <teardown command 1>
 ```
 
-### 3. Remove worktree
+### 2. Remove worktree
 
 A build session that ended during step 7b can leave reviewer checkouts nested in `<worktree-path>/.flowyeah/review-checkouts/`. Removing the worktree deletes them silently and leaves their registrations behind as prunable, so remove them first and report any that a review agent edited:
 
