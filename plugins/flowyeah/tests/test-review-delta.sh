@@ -448,6 +448,28 @@ test_old_head_only_on_origin() {
     teardown
 }
 
+# An SSH agent waiting for the user to unlock it leaves the fetch hanging.
+test_hanging_fetch_uses_local_refs() {
+    setup_repo
+    local old new expected started
+    old=$(open_pr)
+    edit_line A.txt A80 "A80 round 2"
+    new=$(commit_push "round 2")
+    run_delta "$old" "$new" main
+    expected="$OUT"
+    git remote set-url origin ssh://git@example.invalid/repo.git
+    printf '#!/bin/sh\nexec sleep 8\n' > "$ROOT/hanging-ssh"
+    chmod +x "$ROOT/hanging-ssh"
+    started=$SECONDS
+    GIT_SSH_COMMAND="$ROOT/hanging-ssh" REVIEW_DELTA_FETCH_TIMEOUT=1 run_delta "$old" "$new" main
+    assert_eq "hanging fetch: exit 0" 0 "$CODE"
+    assert_eq "hanging fetch: stops at the limit" "yes" "$([ $((SECONDS - started)) -lt 6 ] && echo yes || echo no)"
+    assert_contains "hanging fetch: shows the author's change" "+A80 round 2" "$OUT"
+    assert_eq "hanging fetch: same delta as with the fetch" "$expected" "$OUT"
+    assert_contains "hanging fetch: warns about the stale target" "origin/main may be stale" "$ERR"
+    teardown
+}
+
 test_unknown_old_sha() {
     setup_repo
     local new
@@ -503,6 +525,7 @@ test_user_inter_hunk_context_ignored
 test_modified_hunk_after_base_shift
 test_modified_insertion
 test_old_head_only_on_origin
+test_hanging_fetch_uses_local_refs
 test_unknown_old_sha
 test_rejects_option_like_arguments
 test_usage

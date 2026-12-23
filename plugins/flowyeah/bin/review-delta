@@ -18,6 +18,10 @@ one hunk, however little of it the author changed. Then, under a line starting w
 including files that left the PR. Empty output means the author changed
 nothing.
 
+Each fetch from origin stops after 30 seconds (REVIEW_DELTA_FETCH_TIMEOUT
+changes the limit); the script then goes on with the local refs and says on
+stderr that origin/<target_branch> may be stale.
+
 Exit codes: 0 target printed (possibly empty), 2 usage, 3 the delta cannot
 be computed (a head or the target branch is not available).
 """
@@ -34,25 +38,35 @@ HUNK_HEADER = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 # a wider inter-hunk context merges a main-branch edit into a PR hunk.
 DIFF_FLAGS = ["--no-color", "--no-ext-diff", "--no-textconv", "--inter-hunk-context=0", "-M"]
 HEADER_NOISE = ("index ", "similarity index ", "dissimilarity index ")
+FETCH_TIMEOUT = float(os.environ.get("REVIEW_DELTA_FETCH_TIMEOUT", "30"))
 
 
 class Unavailable(Exception):
     pass
 
 
-def git(*args, check=True, env=None):
+def git(*args, check=True, env=None, timeout=None):
     result = subprocess.run(["git", *args], capture_output=True, encoding="utf-8", errors="surrogateescape",
-                            env={**os.environ, **(env or {})})
+                            env={**os.environ, **(env or {})}, timeout=timeout)
     if check and result.returncode != 0:
         raise Unavailable(f"git {' '.join(args)}: {result.stderr.strip()}")
     return result
 
 
-def ensure_commit(sha):
+def fetch(*args, target):
+    """Fetch from origin; past the time limit (an SSH agent waiting to be unlocked), go on with the local refs."""
+    try:
+        git("fetch", "-q", *args, check=False, timeout=FETCH_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        print(f"review-delta: git fetch stopped after {FETCH_TIMEOUT:g} s; using the local refs, "
+              f"origin/{target} may be stale", file=sys.stderr)
+
+
+def ensure_commit(sha, target):
     """Fetch an unreachable head by SHA when it is not local; GitHub and GitLab serve those."""
     if git("cat-file", "-e", f"{sha}^{{commit}}", check=False).returncode == 0:
         return True
-    git("fetch", "-q", "--no-write-fetch-head", "origin", sha, check=False)
+    fetch("--no-write-fetch-head", "origin", sha, target=target)
     return git("cat-file", "-e", f"{sha}^{{commit}}", check=False).returncode == 0
 
 
@@ -181,9 +195,9 @@ def changed_inside(old, new, path, ranges, shown):
 
 
 def delta(old, new, target):
-    git("fetch", "-q", "origin", target, check=False)
+    fetch("origin", target, target=target)
     for sha in (old, new):
-        if not ensure_commit(sha):
+        if not ensure_commit(sha, target):
             raise Unavailable(f"commit {sha} is not available locally or on origin")
     base = {sha: git("merge-base", f"origin/{target}", sha).stdout.strip() for sha in (old, new)}
     zero = {sha: file_patches(base[sha], sha, 0) for sha in (old, new)}
