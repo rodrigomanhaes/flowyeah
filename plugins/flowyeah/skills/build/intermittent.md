@@ -37,3 +37,7 @@ Stop escalating as soon as the cause is found, then switch to the normal TDD fix
 5. **PR-caused failure escape hatch.** If levels 1–4 cannot reproduce the failure on main at all, and the source has a `CI-PR` field, the failure may not be intermittent — it may be caused by the PR's own changes. STOP the investigation and report: "Could not reproduce on main. This failure may be caused by the PR itself, not an intermittent issue." Let the user decide how to proceed.
 
 6. **STOP and report.** If bisect or another level found evidence of intermittency but could not isolate the root cause, the problem may be infrastructure-level (timing, external services, resource contention). Present findings and ask for guidance.
+
+## After the fix
+
+A fix that stops state from leaking between tests can break a test that passed only because of the leak. Before the push, search for every test file that writes the state the fix now restores (the option, the global, the environment variable) and run those files. A test that fails there depended on the leak: fix it in the same PR/MR, without weakening its assertion.
