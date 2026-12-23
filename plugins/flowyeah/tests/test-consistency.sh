@@ -584,6 +584,20 @@ assert_not_contains "worktree-lifecycle uses numbered respond state filename" "r
 assert_contains "respond locates the branch worktree through git" "git worktree list --porcelain" "$RESPOND_SKILL"
 assert_not_contains "respond preflight does not require the worktree under .flowyeah/" "Verify a directory exists at" "$RESPOND_SKILL"
 
+# The skill loader replaces $0, $1... in a SKILL.md with the arguments the
+# skill was called with, so an awk field written that way reaches the agent
+# broken. $(0) is the same field to awk and is left alone.
+for skill in "$PLUGIN_DIR"/skills/*/SKILL.md; do
+    TOTAL=$((TOTAL + 1))
+    if positional=$(grep -nE '\$[0-9]' "$skill"); then
+        FAIL=$((FAIL + 1))
+        echo "FAIL: ${skill#"$PLUGIN_DIR"/} has no \$<digit>"
+        echo "$positional"
+    else
+        PASS=$((PASS + 1))
+    fi
+done
+
 # ── Section: Build reviewer checkouts ────────────────────
 # Review agents can write, and have edited production files to test a
 # hypothesis. Step 7b gives each one its own detached checkout inside the

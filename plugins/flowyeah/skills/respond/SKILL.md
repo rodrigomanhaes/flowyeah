@@ -604,7 +604,7 @@ Ask git for the worktree that has the PR branch checked out — it may live anyw
 
 ```bash
 git worktree list --porcelain | awk -v ref="branch refs/heads/<branch>" \
-  '/^worktree /{n++; path=substr($0, 10)} n > 1 && $0 == ref {print path}'
+  '/^worktree /{n++; path=substr($(0), 10)} n > 1 && $(0) == ref {print path}'
 ```
 
 The first entry is the primary checkout, which the invariant above keeps untouched, so the lookup skips it.
