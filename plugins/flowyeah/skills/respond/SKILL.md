@@ -635,7 +635,7 @@ For each decision with `Action: implement`, in the order they appear:
    - **Test only:** the fix adds or strengthens a test and leaves production code as it is. A new test passes on its first run, which proves nothing. Break the code the test guards (a one-line mutation), run the test and see it fail, restore the code, and check with `git diff` that the mutation is gone.
    - **Text:** comment, file header, documentation, PR/MR description. No test.
 3. **Record the proof:** add a `- Proof:` line to the finding's block in `respond-decisions-{N}.md`, after `Action:`. It starts with the kind: `- Proof: behavior: <test command and the failure it showed before the change>`, `- Proof: test-only: <the mutation and the failure it caused>`, or `- Proof: text`. A behavior or test-only finding is implemented when its block has a `Proof:` line showing a failure. Step 10 counts the round from these lines.
-4. **Commit** using `commits.writer` from config. Commit message should reference the finding (file + subject). One commit per implemented decision is the default.
+4. **Commit** using `commits.writer` from config. Any edit after the last green run, a refactor included, reruns the related tests before the commit. When the changed code also runs outside the test process (a script, a hook, a CLI), run it once that way too: the test process may load libraries the script does not. Commit message should reference the finding (file + subject). One commit per implemented decision is the default.
 
 **Grouping:** when the decisions already queued for implementation naturally touch the same file or the same concern, you may group them into a single commit. Do not force grouping if it obscures intent. One-commit-per-finding is always acceptable.
 
