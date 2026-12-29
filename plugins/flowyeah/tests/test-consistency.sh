@@ -988,7 +988,20 @@ assert_contains "a proven finding goes to the user, not back to the session" "**
 assert_contains "respond detects an adversarial agent that edited the primary" "the agent edited the primary checkout" "$RESPOND_TRIAGE"
 assert_contains "README mentions the rejection check" "before a rejection is recorded" "$README"
 
-rm -f "$APPROVAL_STEP" "$CREATE_PR_STEP" "$MERGE_STEP" "$RESPOND_TRIAGE" "$GL_UPDATE_MR"
+# Review agents run from the primary checkout and can write: without the order
+# in their prompt, one edits the user's tree to test a hypothesis.
+REVIEW_AGENTS_STEP="$(mktemp)"
+REVIEW_SCORE_STEP="$(mktemp)"
+section_of "### 3. Run Review Agents" "$REVIEW_SKILL" > "$REVIEW_AGENTS_STEP"
+section_of "### 4. Score & Consolidate" "$REVIEW_SKILL" > "$REVIEW_SCORE_STEP"
+assert_contains "review tells agents not to edit files or run tests" "Do not edit files or run tests in this checkout" "$REVIEW_AGENTS_STEP"
+assert_contains "review verifies what agents could not prove" "comes back as a hypothesis" "$REVIEW_AGENTS_STEP"
+assert_contains "review compares the primary checkout around the dispatch" "\`git status --porcelain\` of the primary checkout before dispatching" "$REVIEW_AGENTS_STEP"
+assert_contains "review checks the text a finding proposes" "Text a finding proposes" "$REVIEW_SCORE_STEP"
+assert_contains "respond confirms the mutation before the test runs" "check that the mutation is in the file, run the test" "$RESPOND_SKILL"
+assert_contains "respond mutates with the type the code delivers" "keeps the type the code delivers" "$RESPOND_SKILL"
+
+rm -f "$APPROVAL_STEP" "$CREATE_PR_STEP" "$MERGE_STEP" "$RESPOND_TRIAGE" "$GL_UPDATE_MR" "$REVIEW_AGENTS_STEP" "$REVIEW_SCORE_STEP"
 
 # ── Results ──────────────────────────────────────────────
 
