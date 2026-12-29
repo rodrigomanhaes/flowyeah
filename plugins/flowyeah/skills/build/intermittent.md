@@ -23,7 +23,7 @@ Stop escalating as soon as the cause is found, then switch to the normal TDD fix
 
 2. **Check ordering dependency.** Run the full spec file (or suite) with the seed from the CI log (in `mission.md`). Reproduce the failure with the same test ordering.
 
-3. **Analyze shared state.** Look for: database records leaking between tests, global variable mutation, file system side effects, time-dependent assertions (`Time.now`, `Date.today`), external service dependencies.
+3. **Analyze shared state.** Look for: database records leaking between tests, global variable mutation, file system side effects, time-dependent assertions (`Time.now`, `Date.today`), external service dependencies. Also look for database state that survives a transaction rollback (sequence values, planner statistics, table and index page counts): no seed reproduces it. Set that state by hand to get a deterministic red, with a neighboring value as control.
 
 4. **Framework-specific bisect.** If the above don't reveal the cause:
 
