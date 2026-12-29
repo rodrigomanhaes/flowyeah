@@ -318,6 +318,8 @@ Then, via the adapter's "Fetch Remarks Outside Threads", fetch the remarks a rev
 - Conventional Comment parsed fields (if format matches)
 - Review state of reviewer's most recent review
 
+When a bot's remark only repeats a finding the same bot also left in a thread of this list, attach it to that thread's entry as `Also: <url>` instead of adding an entry, and keep its Remark ID there. The card shows the link. A remark that carries anything else stays an entry of its own.
+
 Group comments by reviewer.
 
 **Conventional Comments parsing:** when a comment's body matches the `**<label> [decorations]:** <subject>` format, parse the label, decorations, and subject. Treat non-matching comments as free-form — they are equally valid.
@@ -411,7 +413,7 @@ Present findings from the step 2.5 actionable group one at a time (praise-ack it
 
 **Render before you ask.** The action prompt for a finding — whether the `[d]/[i]/[r]` text menu or a question-tool call — may only be issued in a response whose own visible message text already contains that finding's card and critique blocks. Before asking, check your output for the `═══` card header and for the code fence wrapping it; if either is missing, render the card first. A decision prompt without the card on screen asks the user to judge a finding they cannot see.
 
-**Link above each card.** Right above every card, and above the block of remarks that ask for nothing, go two lines: `PR #{N}: {title}` (`MR !{N}` on GitLab), then the web URL from the state file's `URL:` field, so the user can open the diff while judging the finding. When the item has a link (a thread comment or a remark outside a thread), a third line follows: `Comment: <url>`, so the user can open the conversation itself. Findings from `--own` have no link and skip it. Findings come one per message, so a link shown only once scrolls away by the third card. Print the URL bare, outside the code fence, where the terminal makes it clickable. This applies on every presentation, including a re-presentation after crash recovery.
+**Link above each card.** Right above every card, and above the block of remarks that ask for nothing, go two lines: `PR #{N}: {title}` (`MR !{N}` on GitLab), then the web URL from the state file's `URL:` field, so the user can open the diff while judging the finding. When the item has a link (a thread comment or a remark outside a thread), a third line follows: `Comment: <url>`, so the user can open the conversation itself, and then one `Also: <url>` line per remark attached to the thread at step 2. Findings from `--own` have no link and skip it. Findings come one per message, so a link shown only once scrolls away by the third card. Print the URL bare, outside the code fence, where the terminal makes it clickable. This applies on every presentation, including a re-presentation after crash recovery.
 
 #### Under `--auto`
 
@@ -511,7 +513,7 @@ When the item is a remark outside a thread (it has a Remark ID instead of a thre
 
 - **`a` — acknowledge:** the remark asks for nothing (a re-review with no new findings, a deploy notice, a status note). Record `Action: acknowledge`; step 8 reacts to it with 👍 and posts nothing.
 
-Only the user's `a`, on a card or on the block of remarks that ask for nothing, puts a reaction on someone else's remark. The agent never acknowledges a remark the user did not choose to, outside the praise rule of step 2.5 and the `--auto` path, which the user chose by passing the flag.
+Only the user's `a`, on a card or on the block of remarks that ask for nothing, puts a reaction on someone else's remark. The agent never acknowledges a remark the user did not choose to, outside the praise rule of step 2.5, a remark attached to a thread at step 2, which follows the decision on the thread, and the `--auto` path, which the user chose by passing the flag.
 
 #### Example discuss round
 
@@ -582,7 +584,7 @@ After every decision (implement/reject/acknowledge), upsert an entry for that fi
 
 `Confidence:` carries through the score captured at step 2 — the `- Confidence:` line of the finding in `--own` mode, `—` for reviewer comments in normal mode, which have none. It is written verbatim and never invented; step 10 copies it into `own-rejections-{N}.md` so rejection rate stays readable against the score the review assigned.
 
-For normal-mode respond, `Thread:` uses the platform's real thread ID and headings use `## Comment` instead of `## Finding`. A remark outside a thread writes `Remark: <subject_id>` (plus `Note: <note_id>` on GitLab) and `Link: <url>` in place of `Thread:`, and `File: (general)`; an acknowledged one records `Action: acknowledge` with no `Final critique:` when the user chose `a` without discussing. The `Final critique:` block is new in both modes and stores the **last** round's assessment (after any discussion). If the user rejects without discussing, `Final critique:` mirrors the round-1 critique. The `[s]` path (normal mode only, see Per-finding UX) produces `Action: discuss` plus a `Reply:` field capturing the user's reply to post at step 8.
+For normal-mode respond, `Thread:` uses the platform's real thread ID and headings use `## Comment` instead of `## Finding`. A remark outside a thread writes `Remark: <subject_id>` (plus `Note: <note_id>` on GitLab) and `Link: <url>` in place of `Thread:`, and `File: (general)`; an acknowledged one records `Action: acknowledge` with no `Final critique:` when the user chose `a` without discussing. A thread with remarks attached at step 2 adds one `- Also: <subject_id> <url>` line per remark (plus `Note: <note_id>` on GitLab), whatever its `Action:`, `praise-ack` included: step 8 reads the ID from it. The `Final critique:` block is new in both modes and stores the **last** round's assessment (after any discussion). If the user rejects without discussing, `Final critique:` mirrors the round-1 critique. The `[s]` path (normal mode only, see Per-finding UX) produces `Action: discuss` plus a `Reply:` field capturing the user's reply to post at step 8.
 
 #### Termination
 
@@ -699,6 +701,7 @@ Run tests using `testing.command` and `testing.scope` from config. If tests fail
 4. **Answer each remark outside a thread** via the respond adapter:
    - **Implemented, rejected or discussed:** post the same reply text as a new comment, through "Reply to a Remark Outside a Thread". It links the remark and mentions the author, unless the author is a bot (see the adapter). There is nothing to resolve; your comment is the answer.
    - **Acknowledged:** react to the remark through "Acknowledge a Remark". Post no comment.
+   - **Attached to a thread:** the thread's reply answers it. React to the remark through "Acknowledge a Remark" so that the next round does not fetch it again, and post no comment.
 
 ### 9. Re-request Review
 

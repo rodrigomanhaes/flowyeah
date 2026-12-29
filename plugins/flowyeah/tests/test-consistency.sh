@@ -715,6 +715,11 @@ assert_contains "gitlab review adapter returns the MR web_url" "target_branch, w
 assert_contains "github respond adapter returns each thread comment url" "url: .comments.nodes[0].url" "$PLUGIN_DIR/adapters/github/respond.md"
 assert_contains "gitlab respond adapter builds each discussion note url" '($mr_url + "#note_" + (.notes[0].id | tostring))' "$PLUGIN_DIR/adapters/gitlab/respond.md"
 assert_contains "respond step 4 links the comment above its card" "Comment: <url>" "$RESPOND_SKILL"
+# A bot's remark that repeats its own thread has no card: the thread's decision
+# covers it, so each step that handles the thread has to carry the remark along.
+assert_contains "respond step 2 attaches a bot's repeated remark to its thread" "attach it to that thread's entry as \`Also: <url>\`" "$RESPOND_SKILL"
+assert_contains "respond decisions keep the attached remark's id for the reaction" "- Also: <subject_id> <url>" "$RESPOND_SKILL"
+assert_contains "respond step 8 reacts to an attached remark" "**Attached to a thread:**" "$RESPOND_SKILL"
 assert_contains "review state file records the round number" "Round: <n>" "$REVIEW_SKILL"
 assert_contains "review counts rounds from own discussion timestamps" "more than 30 minutes" "$REVIEW_SKILL"
 assert_contains "review --own carries the round across overwrites" "previous file's \`Round:\` plus 1" "$REVIEW_SKILL"
