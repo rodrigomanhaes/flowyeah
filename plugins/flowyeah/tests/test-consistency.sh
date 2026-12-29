@@ -874,6 +874,11 @@ assert_contains "GitHub reviewed head ignores reviews without the marker" "empty
 # GitLab rewrites position.head_sha of old notes as the MR advances.
 assert_contains "GitLab reviewed head does not trust position.head_sha" "rewrites" "$GL_ADAPTER/review.md"
 assert_contains "GitHub Fetch PR reports the head SHA" "headRefOid" "$GH_ADAPTER/review.md"
+# gh pr view --json files stops at 100 files without an error, and gh pr diff refuses a PR above 300.
+assert_contains "GitHub changed files list is paginated" "gh api --paginate repos/{owner}/{repo}/pulls/<number>/files" "$GH_ADAPTER/review.md"
+assert_not_contains "GitHub changed files list does not stop at 100" "--json files" "$GH_ADAPTER/review.md"
+assert_contains "GitHub review reads the diff of a PR above 300 files" "HTTP 406" "$GH_ADAPTER/review.md"
+assert_contains "review allows the diff the adapter names when the host refuses it" "the one case where the host refuses the diff" "$REVIEW_SKILL"
 
 assert_contains "review takes --full" "--full" "$REVIEW_SKILL"
 assert_contains "review reads code_review.incremental" "code_review.incremental" "$REVIEW_SKILL"

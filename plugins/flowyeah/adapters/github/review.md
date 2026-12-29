@@ -24,10 +24,17 @@ gh pr view --json number,title,state,headRefName,baseRefName,url,headRefOid,auth
 gh pr diff <number>
 ```
 
+Above 300 files GitHub answers HTTP 406. Then fetch the base and the head and read the diff between them, with no checkout:
+
+```bash
+git fetch origin <baseRefName> pull/<number>/head
+git diff origin/<baseRefName>...<headRefOid>
+```
+
 For changed files list:
 
 ```bash
-gh pr view <number> --json files --jq '.files[].path'
+gh api --paginate repos/{owner}/{repo}/pulls/<number>/files --jq '.[].filename'
 ```
 
 ## Fetch Commits
