@@ -521,7 +521,7 @@ Load the git host adapter from `adapters/<git_host>/connection.md` + `adapters/<
 **Body rules:**
 - Summary of changes
 - If `Issue-Close` exists in `state.md`, include it — e.g., `Closes #5588`
-- When `Source:` in `state.md` is not an issue tracker, include a section headed exactly `## Criteria` (a literal marker `flowyeah:review` looks for, in any `language`) with every line under `## Success Criteria` in `mission.md`, word for word, with its verdict from step 6a. Nothing else records these criteria once step 10 removes the worktree.
+- When `Source:` in `state.md` is not an issue tracker, include a section headed exactly `## Criteria` (a literal marker `flowyeah:review` looks for, in any `language`) with one line for each criterion under `## Success Criteria` in `mission.md`, written in `language`, with its verdict from step 6a. Keep what each criterion asks for: none dropped, merged or weakened. Change only what a reader of the PR/MR cannot follow: name the items instead of pointing at a list or file the description does not carry, and give the measured value where the criterion says one was expected. Nothing else records these criteria once step 10 removes the worktree.
 
 **Writer rules** — who writes the title and body:
 1. `pull_requests.writer` set → delegate both to that agent, in every `merge_strategy`.
