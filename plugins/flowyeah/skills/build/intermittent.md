@@ -41,3 +41,5 @@ Stop escalating as soon as the cause is found, then switch to the normal TDD fix
 ## After the fix
 
 A fix that stops state from leaking between tests can break a test that passed only because of the leak. Before the push, search for every test file that writes the state the fix now restores (the option, the global, the environment variable) and run those files. A test that fails there depended on the leak: fix it in the same PR/MR, without weakening its assertion.
+
+Search also for the test files that read that state. When the others reset it before use and the one that failed does not, add the same reset to it in this PR/MR, next to the fix in the test that leaked.
